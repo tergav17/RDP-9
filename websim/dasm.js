@@ -1,4 +1,13 @@
 /*
+ * Command line function to disassemble parts of memory
+ */
+function dump_dasm(start, end) {
+	for (let i = start; i <= end; i++) {
+		console.log(disassemble(cpu_state.r_core[i], i));
+	}
+}
+
+/*
  * Translates an instruction into a human readable form
  * This is super lazy
  */

@@ -526,6 +526,10 @@ function io_propagate(cpu, devices) {
 				}
 				if (subdevice == 2 && iot_falling) {
 					rb.r_rb_status = rb_set_ef((data_in & ~ RB_STAT_UNUSED) ^ (rb.r_rb_status & RB_STAT_XOR));
+
+					if (getbit(rb.r_rb_status, RB_STAT_BUSY, 1)) {
+						console.log("RB Busy Set! RW: " + getbit(rb.r_rb_status, RB_STAT_RW, 1) + " WC: " + oct18(rb.r_rb_wc) + " PNTR: " + oct18(rb.r_rb_pointer));
+					}
 				}
 			}
 		
@@ -575,7 +579,7 @@ function io_propagate(cpu, devices) {
 			if (pulse & 002 && iot_falling) {
 				sysflag.r_flag_pi = subdevice & 002 ? 1 : 0;
 				
-				console.log("PIE is now " + sysflag.r_flag_pi);
+				//console.log("PIE is now " + sysflag.r_flag_pi);
 			}
 			
 			// Set clock enable
@@ -583,7 +587,7 @@ function io_propagate(cpu, devices) {
 				rtc.r_rtc_enable = subdevice & 002 ? 1 : 0;
 				rtc.r_rtc_flag = 0;
 				
-				console.log("RTC is now " + rtc.r_rtc_enable);
+				//console.log("RTC is now " + rtc.r_rtc_enable);
 			}
 		
 			break;
@@ -746,7 +750,7 @@ function io_propagate(cpu, devices) {
 		
 		default:
 			if (iot_rising)  {
-				console.log("Unknown IOT on device " + device + "." + subdevice + "." + pulse + " with data " + data_in); 
+				console.log("Unknown IOT on device " + oct6(device) + "." + oct6(subdevice) + "." + oct6(pulse) + " with data " + oct18(data_in));
 			}
 			break;
 	}
@@ -1026,7 +1030,7 @@ function rb_tick(rb, drq) {
 	
 	// Do we need to do something here
 	if (getbit(rb.r_rb_status, RB_STAT_BUSY, 1) && !rb.rb_pending) {
-		//console.log("Starting RB transfer");
+		//console.log("Starting RB transfer, RW: " + getbit(rb.r_rb_status, RB_STAT_RW, 1) + ", WC: ");
 		if (rb.rb_data.length >= 1024000) {
 			// Are we reading or writing?
 			if (!getbit(rb.r_rb_status, RB_STAT_RW, 1)) {
