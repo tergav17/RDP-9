@@ -1,0 +1,2266 @@
+Logging to file "output.log"
+Logging to file "output.log" at Sun Nov 29 13:14:33 2026
+sim> g
+
+
+KMS9-15 V5A
+
+$D 1
+
+ DIRECTORY LISTING
+ SGEN   005     1
+ .SGEN2 009     2
+ KM9/15 013     3
+ .SGEN3 002   356
+ SGNBLK 000   745
+ SKPBLK 000  1003
+ 43  FREE BLOCKS
+
+$PIP
+
+
+PIP V13A
+
+>T TT (A) _ DT1 SGEN 005
+
+
+        .TITLE SGEN
+        .ABS
+/
+/PDP9/15/20 SYSTEM GENERATOR - SEGMENT 1
+/
+/VERSION V4A
+/
+/COPYRIGHT 1970, DIGITAL EQUIPMENT CORPORATION
+/       MAYNARD, MASSACHUSETTS
+/
+/EDIT #5        8-10-70
+/
+/27 MARCH 1970
+/
+/       .DAT -15        NEW SYSTEM
+/       .DAT -14        OLD SYSTEM
+/       .DAT -3         MESSAGES
+/       .DAT -2         COMMANDS
+/
+/PARAMETERS
+/
+.SCOM=100
+.MED=3
+.DTBLK=17637
+.DTCA=17640
+.DTWC=17641
+.DTSRC=17644
+.DTBEG=17663
+/
+/CALCULATING THE .LOC
+/
+        .LOC 13007
+/
+/BANK BIT INITIALIZATION
+/
+START   LAW     -15
+        TAD*    LCOM23
+        DAC     L.DM15
+        TAD     L1
+        DAC     L.DM14
+        TAD     L4
+        DAC     L.DM10
+        LAC*    L.DM14
+        DAC*    L.DM10
+        LAC*    L.SCOM
+        AND     L60000
+        DAC     XBANK
+        XOR     BNKTAB
+        DAC     BNKTAB
+        
+BNKLOP  LAC*    BNKTAB
+        XOR     XBANK
+        DAC     BNKTB1
+        LAC*    BNKTB1
+        XOR     XBANK
+        DAC*    BNKTB1
+        ISZ     BNKTAB
+        ISZ     BNKCTR
+        JMP     BNKLOP
+        LAC     BNSG2           /COMPUTE BLOCK # OF .SGEN2
+        TAD     .DTBLK
+        DAC     BNSG2
+        LAC     LOVLP           /SET ^P ADDRESS
+        DAC     CNTLP
+        DAC     .+3
+        CAL     776             /INIT -2 FOR BATCH
+        1
+        XX
+        0
+        LAC     17777
+        SMA
+        JMP     OVRLAY
+        LAC     BCHCAL
+        DAC     BCAL1
+        LAC     BCHWD
+        DAC     BWD1
+        LAC     BSW
+        DAC     BSW1
+        LAC     LNOP
+        DAC     STXCR
+        JMP     OVRLAY
+/
+/SGEN LIST OF TRANSFER VECTOR ADDRESSES
+/
+BNKTAB  BNKTB1                  /POINTER TO NEXT TV
+BNKTB1  VEC1                    /FIRST TV ADDRESS
+        VEC2
+        LSCOR1
+        LA.P
+        LOVLP
+        B.P
+        C.P
+        C.3P
+        TYOBFP
+        TYIBFP
+        TYIBF1
+        ANSWRP
+BNKCTR  BNKTB1-.                /# OF TRANS. VECTORS
+/
+/INITIALIZATION OF SGEN
+/
+OVRLAY  LAC     LSKP            /^P RETURN ADDRESS
+        DAC     DELHAN          /SET UP DEFAULT FLAGS
+        DAC     QAREA
+        DAC     EAE
+        LAC     LNOP
+        DAC     NEWSYS
+        DZM     SCOM4N
+/
+/IDENTIFY PROGRAM AND VERSION
+/
+        JMS     MPRINT
+        .SIXBT  '%SGEN V4A%<'
+/
+/TEST FOR PROPER .DAT SLOT ASSIGNMENT ETC.
+/
+        CAL     -14&777         /CHECK .DAT -14
+        1
+VEC1    OVRLAY
+        0                       /BUFFER SIZE RETURNED HERE
+        LAC     .-1
+        SAD     L377            /CHECK IF MASS STORAGE
+        JMP     OVRLA0          /YES
+        JMS     MPRINT          /NO; TERMINAL ERROR
+        .SIXBT  '%.DAT -14 NOT VALID DEVICE%<'
+        JMS     TERMER
+OVRLA0  JMS     MPRINT
+        .SIXBT  '%NEW SYSTEM? <'
+        JMS     YN              /YES OR NO
+        JMP     OVRLA0          /BAD SYNTAX
+        SKP                     /YES; SET FLAG
+        JMP     OVRLA1          /NO
+        LAC     LSKP
+        DAC     NEWSYS
+        CAL     -15&777         /CHECK .DAT -15 FOR MASS STORAGE
+        1
+VEC2    OVRLAY
+        0
+        LAC     .-1
+        SAD     L377
+        JMP     OVVR            /CHECKS
+        JMS     MPRINT
+        .SIXBT  '%.DAT -15 NOT VALID DEVICE%<'
+        JMS     TERMER
+OVVR    LAC*    L.DM14
+        SAD*    L.DM15
+        SKP
+        JMP     OVRLA1
+        JMS     MPRINT
+        .SIXBT  '%.DAT -14 AND .DAT -15 ARE SAME%<'
+        JMP     OVRLAY
+OVRLA1  LAC*    L.SCM2          /FIRST FREE REG. ABOVE HAND.
+        TAD     L120            /LEAVE PLENTY OF ROOM FOR HANDLER NAMES
+        DAC     BEGSBK          /THE FIRST REGISTER FOR SGNBLK
+        TAD     LPARSZ          /COMPUTE
+        DAC     SGDATP          /BEGINNING OF .DAT TABLE
+        TAD     L26             /COMPUTE
+        DAC     DEVSBK          /BEG. OF DEVICE, HANDLER, SKIP IOT TABLE
+        LAW     -14
+        JMS     TRANIN          /TRAN IN OLD SYSTEM PARAMETERS FROM SGNBLK
+        LAC     SGNBLK          /BLOCK#
+        LAC     LSCOR1          /FIRST ADDRESS
+        LAW     PARSIZ          /-# OF WORDS
+        LAC     BEGSBK          /COMPUTE END OF SGNBLK
+        TAD     SGNEND
+        CMA                     /WILL IT FIT IN AVAIL.
+        TAD     LA.P            /SPACE?
+        SMA
+        JMP     OVR10           /YES
+        JMS     MPRINT          /NO
+        .SIXBT  '%SGNBLK WILL NOT FIT IN BUFFER%<'
+        JMS     TERMER
+/
+/PRINT OUT .DAT SLOT SETUP
+/
+OVR10   LAC*    L.DM14          /PICK UP UNIT #
+        RTL
+        RTL                     /PUT RIGHT JUSTIFIED
+        AND     L7              /CLEAN OFF
+        XOR     L60             /MAKE .SIXBT
+        XOR     SDEV1           /PUT IN OLD SYSTEM DEVICE CODE
+        XCT     NEWSYS          /IS THIS A NEW SYSTEM
+        JMP     OLDSYS          /NO
+        DAC     OSYS1           /YES; PUT IN MESSAGES
+        LAC     SDEV1
+        DAC     OSYS2
+OVRLA2  JMS     MPRINT          /ASK FOR SYSTEM DEVICE CODE
+        .SIXBT  '%SYSTEM DEVICE['
+OSYS2   .SIXBT  '@@@] <'
+        JMS     ANS             /RECEIVE REPLY
+        JMP     OVRLA2          /BAD SYNTAX
+        JMP     ALTBAD          /$ ILLEGAL
+        JMP     OVW             /SYMBOL ONLY
+        LAC     ANSWER          /NUMBER ALSO
+        SZA
+        JMP     NUMBAD
+        LAC     OSYS2           /CARRIAGE RETURN GIVES OLD SYSTEM DEVICE
+        SKP
+OVW     LAC     ANSWER
+        DAC     SDEV1           /STORE IN SGNBLK PARAMETERS
+        DAC     SDEV            /STORE IN COMMUNICATION TABLE
+        AND     L77             /MAKE SURE IT IS ONLY 2 LETTERS
+        SNA
+        JMP     OVV2
+OW1     JMS     MPRINT
+        .SIXBT  '%2 CHAR<'
+        JMP     OVRLA2
+OVV2    LAC     SDEV
+        AND     L7777
+        SNA
+        JMP     OW1
+        LAC*    L.DM15
+        RTL                     /RIGHT JUSTIFY
+        RTL
+        AND     L7              /CLEAN
+        XOR     L60             /MAKE .SIXBT
+        XOR     SDEV1           /ADD DEVICE CODE
+        DAC     NSYS1           /PUT IN MESSAGE
+        JMS     MPRINT
+        .SIXBT  '%NEW SYSTEM ON '
+NSYS1   .SIXBT  '@@@ FROM OLD SYSTEM ON '
+OSYS1   .SIXBT  '@@@%<'
+/
+/GET MEMORY SIZE
+/
+        LAC     SCORE1          /SET UP CORE SIZE MESSAGE
+        DAC     OSCOR1          /WITH OLD CORE SIZE
+OVRLA3  JMS     MPRINT          /ASK
+        .SIXBT  '%CORE SIZE (8, 12, 16, 20, 24, 28, OR 32)['
+OSCOR1  .SIXBT  '@@@] <'
+        JMS     ANS             /RECEIVE REPLY
+        JMP     OVRLA3          /BAD SYNTAX
+        JMP     ALTBAD          /$ ILLEGAL
+        NOP                     /SYMBOL ONLY
+        CLC
+        DAC     TTT
+        LAC     ANSWER
+        SNA
+        LAC     OSCOR1          /DEFAULT OLD
+        DAC     SCORE1
+        DAC     OQAR
+OVLA    SMA                     /MUST BE NEGATIVE
+        JMP     NPA             /NOT IN RANGE
+        XOR     Y00000          /MAKE POSITIVE
+        SAD     T00000          /8K?
+        LAW     -1              /YES; NEG.
+        SAD     L16200          /12K?
+        LAW     -2              /YES; NEG.
+        SAD     L16600          /16K?
+        LAW     -3              /YES; NEG.
+        SAD     L26000          /20K?
+        LAW     -4              /YES; NEG.
+        SAD     L26400          /24K?
+        LAW     -5              /YES; NEG.
+        SAD     L27000          /28K?
+        LAW     -6              /YES; NEG.
+        SAD     L36200          /32K?
+        LAW     -7              /YES; NEG.
+        SMA                     /MUST BE NEG
+        JMP     NPA
+        ISZ     TTT
+        JMP     CORCK
+        DAC     SCORE           /PUT IN COMMUNICATION TABLE
+        STL                     /COMPUTE .SCOM+20
+        RAR
+        DAC     BANKBT          /STORE TEMPORARILY
+        SNL!CLA!CLL             /EXTRA 4K?
+        LAC     LXCT            /YES
+        DAC     SCM20
+        LAC     BANKBT          /CALCULATE BANK BITS
+        CMA!CLL
+        RTR
+        RTR
+        RTR
+        DAC     BANKBT          /STORE IN COMMUNICATION TABLE
+/
+/^Q AREA
+/
+OVRLA4  JMS     MPRINT          /ASK
+        .SIXBT  '%^Q AREA? <'
+        LAC     SCOM4           /GIVE OLD ANSWER
+        AND     L1000
+        SNA
+        JMS     Y               /OLD YES
+        JMS     N               /OLD NO
+        JMS     YN              /REPLY
+        JMP     OVRLA4          /BAD SYNTAX
+        JMP     OVLA1           /YES
+        LAC     LNOP            /NO; SET FLAG IN
+        DAC     QAREA           /COMMUNICATION TABLE
+        LAC     L1000           /SET .SCOM+4 BIT 8
+        DAC     SCOM4N
+        JMP     OVRLA5
+OVLA1   CLC
+        SAD     SCORE
+        JMP     OVRLA5
+OVLA2   JMS     MPRINT
+        .SIXBT  '%^Q AREA SIZE['
+OQAR    .SIXBT  '@@@] <'
+        JMS     ANS
+        JMP     OVLA2           /SYNTAX
+        JMP     ALTBAD          /$ ALONE
+        NOP                     /SYMBOL
+        LAC     ANSWER          /# ALSO
+        SZA
+        JMP     OVLA
+        JMP     OVRLA5
+CORCK   DAC     ANSWER+1                /STORE TEMPORARILY
+        CMA                     /IS THIS SIZE AT LEAST THAT OF CORE SIZE
+        TAD     L1
+        TAD     SCORE
+        SPA
+        JMP     NPA             /NO
+        LAC     ANSWER+1                /YES; KEEP IT
+        DAC     SCORE
+/
+/EAE?
+/
+OVRLA5  JMS     MPRINT          /ASK
+        .SIXBT  '%EAE? <'
+        LAC     SCOM4           /GIVE OLD ANSWER
+        AND     U00000
+        SZA
+        JMS     Y               /OLD YES
+        JMS     N               /OLD NO
+        JMS     YN              /RECEIVE ANSWER
+        JMP     OVRLA5          /BAD SYNTAX
+        SKP                     /YES
+        JMP     OVRLA6          /NO
+        LAC     LNOP            /SET FLAG IN COMMUNICATION
+        DAC     EAE             /TABLE
+        LAC     U00000          /SET .SCOM+4 BIT 1
+        XOR     SCOM4N
+        DAC     SCOM4N
+/
+/DELETE HANDLERS?
+OVRLA6  JMS     MPRINT          /ASK
+        .SIXBT  '%DELETE DISCARDED HANDLERS FROM .LIBR? <'
+        JMS     YN              /ANSWER MUST BE Y OR N
+        JMP     OVRLA6          /BAD SYNTAX
+        JMP     OVRLA7          /YES
+        LAC     LNOP            /NO; SET INTERNAL FLAG
+        DAC     DELHAN
+/
+/MAXIMUM SYSTEM BLOCK
+/
+OVRLA7  JMS     MPRINT          /ASK
+        .SIXBT  '%MAX. SYSTEM BLOCK #[<'
+        LAC     MAXBK1
+        DAC     MAXBOK
+        JMS     SUPOCT          /PRINT NUMBER
+        JMS     MPRINT          /PRINT TERMINATOR
+        .SIXBT  '] <'
+        JMS     ANS             /RECEIVE ANSWER
+        JMP     OVRLA7          /BAD SYNTAX
+        JMP     ALTBAD          /$ ILLEGAL
+        JMP     SYMBAD          /SYMBOL ONLY
+        LAC     NUMBER          /NUMBER
+        SNA
+        JMP     OVRLA8          /DEFAULT REMAINS THE SAME
+        SPA                     /NUMBER POSITIVE
+        JMP     NPA             /# MAY NOT BE NEGATIVE
+        TAD     ML1100          /# MUST BE LESS THAN 1100
+        SMA
+        JMP     NPA
+        LAC     SDEV            /IS DK SYSTEM DEVICE
+        SAD     LDK             /.SIXBT 'DK'
+        SKP
+        JMP     OVP20           /NO
+        LAC     SCOM4           /IS DISK RF?
+        AND     L200
+        SZA                             /YES
+        JMP     OVP20           /NO
+        LAC     NUMBER          /CHECK <1000
+        TAD     ML1000
+        SMA
+        JMP     NPA             /NO;BAD ANSWER
+OVP20   LAC     NUMBER          /STORE NEW # IN SGNBLK
+        DAC     MAXBK1          /AND COMMUNICATION TABLE
+        DAC     MAXBOK
+        JMP     OVRLA8          /PASS OVER OLD SYSTEM CODE
+/
+/OLD SYSTEM UNIQUE CODE
+/
+OLDSYS  DAC     OSYS3           /STORE IN MESSAGE
+        JMS     MPRINT          /PRINT MESSAGE
+        .SIXBT  '%MODIFY SYSTEM ON '
+OSYS3   .SIXBT  '@@@%<'
+/
+/API?
+/
+OVRLA8  JMS     MPRINT          /ASK
+        .SIXBT  '%API? <'
+        LAC     SCOM4           /PRINT OLD ANSWER
+        AND     LXCT
+        SZA
+        JMS     Y               /OLD HAS API
+        JMS     N               /OLD DOES NOT HAVE API
+        JMS     YN              /RECEIVE ANSWER
+        JMP     OVRLA8          /BAC SYNTAX
+        SKP!STL!CLA             /YES
+        JMP     OVRLA9          /NO
+        RAR
+        XOR     SCOM4N          /SET BIT 0 OF .SCOM+4
+        DAC     SCOM4N
+/
+/MODEL 33 TELETYPE?
+/
+OVRLA9  JMS     MPRINT          /ASK
+        .SIXBT  '%33 TTY? <'
+        LAC     SCOM4
+        AND     T00000          /COMPUTE OLD ANSWER
+        SNA
+        JMS     Y               /OLD YES
+        JMS     N               /OLD NO
+        JMS     YN              /RECEIVE ANSWER
+        JMP     OVRLA9          /BAD SYNTAX
+        JMP     OVV6            /YES
+        LAC     T00000          /NO; SET BIT 2 OF .SCOM+4
+        XOR     SCOM4N
+        DAC     SCOM4N
+OVV6    XCT     NEWSYS          /IS THIS OLD SYSTEM
+        SKP                     /YES
+        JMP     OVV7            /NO; PROCEED
+        LAC*    L.DM14          /DOES .DAT -14 EQUAL .DAT -15
+        SAD*    L.DM15
+        JMP     OVV7            /YES; PROCEED
+OVV8    JMS     MPRINT
+        .SIXBT  '%.DAT -15 IS NOT THE SAME AS .DAT -14'
+        .SIXBT  '%DO YOU WISH TO PUT .DAT -14 INTO .DAT -15? <'
+        JMS     YN              /YES OR NO ANSWER
+        JMP     OVV8            /BAD SYNTAX
+        SKP                     /YES
+        JMP     OVRLAY          /NO; START ALL OVER
+        LAC*    L.DM14
+        DAC*    L.DM15
+OVV7    LAC     LA.P            /CHANGE ^P ADDRESS
+        DAC     CNTLP
+        JMS     CRLF
+/
+/A. ALTER I/O DEVICES OR HANDLERS
+/
+A.      LAW     -14
+        JMS     TRANIN          /READ SGNBLK .DAT -14
+        LAC     SGNBLK          /BLOCK #
+        LAC     BEGSBK          /FIRST ADDRESS
+        LAC     SGNEND          /SIZE
+        TAD     BEGSBK          /COMPUTE LAST ADDRESS +1
+        DAC     ENDSBK          /AND STORE
+A.1     JMS     MPRINT          /ASK
+        .SIXBT  '%A. ALTER I/O DEVICES OR HANDLERS? <'
+        JMS     YN              /REPLY IS Y OR N
+        JMP     A.1             /BAD SYNTAX
+        JMP     A.1A            /YES
+        LAC     LNOP            /TURN OF I/O
+        DAC     IOSUP   
+A.1A    LAC*    L.SCM2          /PUT .SCOM+2 IN END OF HANDLER DELETE 
+        DAC     FIRST           /AND CHECK TABLE
+        DAC     MIDDLE
+        LAC     LTTA            /GO PAST PERMANENT ENTRIES
+        JMS     FHAN
+        JMS     TERMER          /TTA MUST NOT BE MISSING
+        JMS     MPRINT
+        .SIXBT  '%TO BE KEPT:%<'
+        JMS     NHAN            /GET FIRST HANDLER
+        JMP     A.4             /NO OTHER HANDLERS
+        LAC     P1
+A.2A    DAC     P2              /POINTER TO FIRST DEVICE FIRST HANDLER ENTRY
+        LAW     17700           /STRIP OFF HANDLER LETTER
+        AND*    P2
+        DAC     A.2B            /STORE IN MESSAGE
+        SAD     SDEV1           /IS THIS SYSTEM DEVICE?
+        JMP     A.3             /YES
+A.2C    JMS     MPRINT          /ASK
+        .SIXBT  '%@@'
+A.2B    .SIXBT  '@@@? <'
+        JMS     YN              /REPLY Y OR N
+        JMP     A.2C            /BAD SYNTAX
+        JMP     A.2D            /YES
+        LAC     LNOP            /NO
+        SKP
+A.2D    LAC     LSKP
+        DAC     IOSUP1          /SET SECOND LEVEL OF SUP.
+        LAC     P2
+        DAC     P3              /STORE AWAY FIRST DEVICE TABLE ENTRY POINTER
+A.2D1   LAC*    P2
+        DAC     A.2E
+IOSUP1  XX                      /DELETE ALL HANDLERS?
+        JMP     A.2F1           /YES; OMIT QUESTION-ANSWER
+        SAD     A.3B            /NO; IS IT SYSTEM HANDLER
+        JMP     A.2H            /YES; AUTOMATICALLY ADDED
+A.2D2   JMS     MPRINT          /ASK
+A.2E    XX                      /HANDLER IN .SIXBT
+        .SIXBT  '? <'
+A.2F    JMS     YN              /Y OR N
+        JMP     A.2D2           /BAD SYNTAX
+        JMP     A.2H            /YES
+A.2F1   LAC     P2              /NO; DELETE
+        DAC*    L11
+        TAD     ML1
+        DAC*    L10
+        LAW     -1              /SUBTRACT 1 FROM SIZE OF SGNBLK
+        TAD     ENDSBK
+        DAC     ENDSBK
+DELHAN  SKP                     /DO WE WANT TO DELETE HANDLERS FROM LIBRARY
+        JMP     A.2G            /NO
+        LAC*    FIRST           /MOVE LOWEST SAVED HANDLER
+        DAC*    MIDDLE
+        ISZ     MIDDLE          /PUSH UP SAVED END
+        LAC     A.2E            /PUT DELETED HANDLER NAME
+        DAC*    FIRST           /IN AND PUSH UP DELETED
+        ISZ     FIRST           /END
+A.2G    LAC*    L11             /MOVE ENTRIES IN TABLE DOWN
+        SAD     ENDSBK          /ARE WE THROUGH?
+        JMP     A.2H1           /YES
+        LAC*    11              /NO
+        DAC*    10
+        JMP     A.2G
+A.2H    LAC     A.2E            /PUT HANDLER IN SAVED LIST
+        DAC*    MIDDLE
+        ISZ     MIDDLE          /ADD 1 TO SAVED LIST END
+        ISZ     P2              /GO TO NEXT ENTRY IN TABLE.
+A.2H1   LAW     17700           /IS THIS THE END OF HANDLERS
+        AND*    P2              /FOR THIS DEVICE
+        SZA
+        JMP     A.2D1           /NO; GO BACK FOR ANSWER
+A.2M    XCT     IOSUP1          /SKIP ASKING FOR HANDLERS
+        JMP     A.2L            /IF I/O SUPPRESSION EXISTS
+        LAC     A.3B            /CHECK FOR SYSTEM DEVICE
+        SNA
+        JMP     A.2K
+        DAC     ANSWER          /SYSTEM DEVICE HAS BEEN
+        JMS     FHAN            /ENCOUNTERED. IS SYSTEM
+        JMP     A.2KC           /HANDLER PRESENT? NO
+A.2K    XCT     IOSUP           /YES
+        JMP     A.2L
+        JMS     MULANS          /RECEIVE ANSWERS
+        JMP     MULBAD          /BAD SYNTAX
+        JMP     ALTBAD          /$ ILLEGAL
+        JMP     A.2ON           /SYMBOL ONLY
+        LAC     ANSWER          /# AND SYMBOL
+        SNA
+        JMP     A.2L
+        JMP     NUMBAD
+A.2ON   LAC     ANSWER
+        SAD     LDON            /THROUGH?
+        JMP     A.2L            /YES
+        AND     Z77700          /NO; IS THIS GOOD DEVICE CODE
+        SAD     A.2B
+        JMP     A.2KA           /YES; THE SAME AS CURRENT DEVICE
+A.2BDC  JMS     MPRINT  
+        .SIXBT  'BAD DEV CODE%<'
+        JMP     MULBAD
+A.2KA   LAC     ANSWER+1        /IS HANDLER NAME LESS THAN
+        SZA                     /4 CHARACTERS
+        JMP     A.2O3C          /NO
+        LAC     ANSWER          /IS IT EXACTLY 3 CHAR.
+        AND     L77
+        SZA
+        JMP     A.2KB           /YES
+A.2O3C  JMS     MPRINT          /NO
+        .SIXBT  '3 CHAR%<'
+        JMP     MULBAD
+A.2KB   AND     L70
+        SAD     L60
+        JMP     A.2HAP
+        LAC     ANSWER
+        JMS     FHAN            /IS IT ALREADY THERE
+        JMP     A.2KC           /NO
+A.2HAP  JMS     MPRINT          /YES, ERROR
+        .SIXBT  'NOT NEW%<'
+        JMP     MULBAD
+A.2KC   LAC     ENDSBK          /ADD TO TABLE BY IN-
+        DAC     P1              /CREASING SIZE BY 1 AND
+        ISZ     ENDSBK          /MOVING ALL HIGHER ENTRIES
+        TAD     ML1             /UP 1 POSITION
+        DAC     P4      
+A.2I    LAC     P1              /IS THIS THE END OF
+        SAD     P2              /HIGHER ENTRIES?
+        JMP     A.2J            /YES; PUT IN NEW ENTRY
+        LAC*    P4              /MOVE NEXT ENTRY UP
+        DAC*    P1
+        LAC     P4              /CALCULATE NEXT ENTRY
+        DAC     P1              /TO BE MOVED AND
+        TAD     ML1             /DESTINATION
+        DAC     P4
+        JMP     A.2I
+A.2J    LAC     ANSWER          /PUT IN NEW ENTRY
+        DAC*    P2                      
+        DAC*    MIDDLE          /CHECK NEW HANDLER IN .LIBE
+        ISZ     MIDDLE
+        ISZ     P2              /GO OVER ADDED ENTRY
+        JMP     A.2K
+A.2L    LAC     P2              /IS THERE ANY HANDLERS LEFT FOR DEVICE
+        SAD     P3
+        JMP     A.2P            /NO; DELETE SKIPS
+        DAC*    L10             /PRINT SKIP IOTS FOR DEVICE
+        LAC*    P2              /GET # OF SKIPS
+        CMA                     /IS COMPLEMENT TO ADD 1
+        DAC     P2
+A.2T    ISZ     P2              /IS THIS THE LAST SKIP?
+        SKP                     /NO
+        JMP     A.2U            /QUIT OUTPUT
+        LAC*    10              /FETCH SYMBOL AND
+        DAC     OUTI            /PRINT
+        LAC*    10
+        DAC     OUTI+1
+        JMS     MPRINT
+OUTI    XX
+        XX
+        .SIXBT  '=<'            /PRINT "="
+        LAC*    10
+        SPA                     /IS IOT POSITIVE
+        JMP     A.2T1           /NO; POSITIVE SKIP
+        CMA                     /YES NEGATIVE SKIP
+        DAC     NUMOUT          /NEGATE AND SAVE
+        LAW     55              /TYPE "-"
+        JMS     KLPUT           
+        LAC     NUMOUT          /RETRIEVE
+A.2T1   JMS     NUMOUT          /TYPE IOT
+        JMS     CRLF            /TYPE CAR. RET.
+        JMP     A.2T
+A.2U    LAC*    L10             /COMPUTE NEW ENTRY FOR
+        TAD     L1              /NEXT DEVICE
+A.2S    SAD     ENDSBK          /IS THIS THE LAST DEVICE?
+        JMP     A.4             /YES
+        JMP     A.2A            /NO; ITTERATE
+A.2P    LAC*    P2              /DELETE UNNECESSARY SKIPS
+        RCL                     /COMPUTE FIRST ADDRESS OF
+        TAD*    P2              /NEXT DEVICE HANDLER
+        TAD     L1
+        TAD     P2
+        DAC     P4
+A.2Q    LAC     P4              /IS THIS THE LAST
+        SAD     ENDSBK          /ENTRY+1 IN TABLE
+        JMP     A.2R            /YES
+        LAC*    P4              /NO MOVE NEXT ENTRY DOWN
+        DAC*    P2
+        ISZ     P4              /BUMP MOVE POINTERS TO 
+        ISZ     P2              /NEXT ENTRY
+        JMP     A.2Q
+A.2R    LAC     P2              /PUT NEW END TO TABLE
+        DAC     ENDSBK          /AWAY
+        LAC     P3              /FETCH NEXT DEVICE FIRST
+        JMP     A.2S            /ADDRESS
+A.3     DAC     A.3A            /STORE IN COMMENT
+        XOR     L3              /PUT C CODE
+        DAC     A.3B            /IN COMMENT
+        JMS     MPRINT          /COMMENT
+        .SIXBT  '%@@'
+A.3A    .SIXBT  '@@@ IS SYSTEM DEVICE AND '
+A.3B    .SIXBT  '@@@ IS SYS HAND%<'
+        JMP     A.2D
+/
+/A.4 ADD I/O DEVICES
+/
+A.4     XCT     IOSUP           /DO NOT ADD I/O DEVICES
+        JMP     B.              /IF IOSUP IS ON
+A.4A    JMS     MPRINT          /ASK
+        .SIXBT  '%ADD NEW DEVICE? <'
+        JMS     YN
+        JMP     A.4A            /BAD SYNTAX
+        SKP                     /YES
+        JMP     B.              /NO
+A.4B    JMS     MPRINT          /ASK
+        .SIXBT  '%DEV NAME(2 LETTERS) <'
+        JMS     ANS             /RECEIVE REPLY
+        JMP     A.4B            /BAD SYNTAX
+        JMP     ALTBAD          /$ ILLEGAL
+        SKP                     /SYMBOL ONLY
+        JMP     NPA             /# ALSO
+        LAC     ANSWER
+        DAC     A.2B            /STORE AWAY
+        AND     L77
+        SZA
+        JMP     NPA             /MUST BE 2 LETTERS
+        LAC     DEVSBK          /SET UP TO CHECK IF OLD
+        TAD     ML1             /DEVICE
+        DAC     P1
+A.4C    JMS     NHAN            /GET NEXT HANDLER
+        JMP     A.4D            /NONE LEFT - OK
+        AND     Z77700          /STRIP OF DEVICE CODE
+        SAD     ANSWER          /DOES IT MATCH NEW DEVICE
+        SKP                     /MATCHES
+        JMP     A.4C            /NO; GO BACK FOR NEXT
+        JMS     MPRINT
+        .SIXBT  'OLD DEV%<'
+        JMP     A.4B
+A.4D    DZM     INSKP           /SET UP NEW HANDLERS
+        JMS     MPRINT          /FLAG
+        .SIXBT  '%NEW HANDLERS:%<'
+A.4E    JMS     MULANS          /ACCEPT ANSWER
+        JMP     MULBAD          /SYNTAX ERROR
+        JMP     ALTBAD          /$ ILLEGAL
+        JMP     A.4E1           /SYMBOL ONLY
+        LAC     ANSWER          /# IS ILLEGAL
+        SZA
+        JMP     NUMBAD
+        JMP     A.4F            /TERMINATE IF SINGLE CR
+A.4E1   LAC     ANSWER          /CHECK IF "DON"
+        SAD     LDON
+        JMP     A.4F            /YES - DONE
+        AND     Z77700          /DOES HANDLER HAVE PROPER
+        SAD     A.2B            /DEVICE CODE
+        SKP                     /YES
+        JMP     A.2BDC          /NO OUTPUT ERROR
+        XOR     ANSWER          /DOES IT HAVE EXACTLY 3 CHAR.
+        SNA
+        JMP     A.2O3C          /NO ONLY 2
+        AND     L70
+        SAD     L60
+        JMP     A.2HAP
+        LAC     ANSWER+1
+        SZA
+        JMP     A.2O3C          /NO MORE THAN 3
+        LAC     ANSWER          /YES; IS IT NEW NAME
+        JMS     FHAN
+        SKP                     /YES - OK ADD IT TO TABLES
+        JMP     A.2HAP          /NO - ERROR
+        LAC     ANSWER          /ADD TO HANDLER CHECK LIST
+        DAC*    MIDDLE
+        ISZ     MIDDLE
+        DAC*    ENDSBK          /ADD TO DEVICE TABLE
+        ISZ     ENDSBK
+        ISZ     INSKP           /INDICATE THAT SKIPS ARE NEEDED
+        JMP     A.4E            /GO BACK FOR MORE
+A.4F    LAC     INSKP           /HAVE HANDLERS BEEN SPECIFIED
+        SNA                     /FOR DEVICE?
+        JMP     A.4A            /NO - GO BACK AND START OVER
+        JMS     MPRINT          /YES - GET SKIP IOTS
+        .SIXBT  '%SKIP IOTS:%<'
+        LAC     ENDSBK          /INITIALIZE SKIPS TO 0 BY
+        DAC     P4              /ZEROING THE FIRST ADDRESS
+        DZM*    P4              /BEYOND THE LAST HANDLER
+        ISZ     ENDSBK
+A.4G    JMS     MULANS
+        JMP     MULBAD          /SYNTAX ERROR
+        JMP     ALTBAD          /$ MEANINGLESS
+        JMP     A.4G1           /SYMBOL ONLY
+        LAC     ANSWER          /# IS ERROR
+        SNA
+        JMP     A.4A            /TERMINATE IF SINGLE CR
+        JMP     NUMBAD
+A.4G1   LAC     ANSWER          /ARE WE DONE
+        SAD     LDON
+        JMP     A.4A            /YES
+        SNA                     /NO; IS THIS ANSWER NONTRIVIAL
+        JMP     NPA             /TRIVIAL
+        JMS     FSKPM           /IS SKIP MNEMONIC ABSENT
+        JMP     A.4H            /YES
+A.4J    JMS     MPRINT          /NO - ERROR
+        .SIXBT  'OLD SKIP%<'
+        JMP     NPA1
+A.4H    LAC     ENDSBK          /START PUTTING SKIP IN TABLE
+        DAC     P5
+        LAC     ANSWER          /PUT IN FIRST PART OF
+        DAC*    P5              /MNEMONIC
+        ISZ     P5
+        LAC     ANSWER+1        /SECOND PART
+        DAC*    P5
+        JMS     MULAN2          /FETCH SECOND HALF OF
+                                /DEFINITION ON SAME LINE
+        JMP     MULBAD          /SYNTAX
+        JMP     ALTBAD          /$ - MEANINGLESS
+        JMP     SYMBAD          /SYMBOL IS ILLEGAL
+        LAC     NUMBER          /# ALSO
+        SMA                     /NEGATIVE SKIP?
+        CMA                     /YES - PUT BACK FOR IOT TEST
+        AND     Z40000          /IS IT AN IOT INSTRUCTION?
+        SAD     LIOT
+        JMP     A.4I            /YES - OK
+        JMS     MPRINT          /NO - PRINT ERROR MESSAGE
+        .SIXBT  'NOT IOT%<'
+        JMP     NPA1
+A.4I    LAC     NUMBER          /IS IOT IN TABLE?
+        JMS     FSKPN
+        SKP                     /NO - OK PUT IT IN
+        JMP     A.4J            /YES - ERROR
+        LAC     NUMBER
+        ISZ     P5
+        DAC*    P5
+        ISZ     P5              /BUMP POINTER TO NEXT 3
+        LAC     P5              /WORD ENTRY AND UPDATE
+        DAC     ENDSBK          /TABLE MAXIMUM TO INCLUDE
+        ISZ*    P4              /NEW SKIP (AND SKIP COUNT
+        JMP     A.4G            /INCREMENTED)
+/
+/B. BUILD IOBLK AND SKPBLK
+/
+B.      LAC     B.P             /SET NEW ^P ADDRESS
+        DAC     CNTLP
+        LAC     LSKP            /REMOVE IO SUPPRESSION
+        DAC     IOSUP
+        JMS     CRLF
+        LAC     BEGSBK          /COMPUTE SIZE OF SGNBLK
+        CMA
+        TAD     L1
+        TAD     ENDSBK
+        DAC     SGNEND          /CHECK THAT IT DOES NOT
+        TAD     ML401           /EXCEED 1 BLOCK
+        SPA
+        JMP     B.1A            /IT DOESN'T
+B.A     JMS     MPRINT  
+        .SIXBT  'SGNBLK TOO BIG<'
+        JMS     TERMER
+B.1A    LAC     ENDSBK          /COMPUTE 2 400(8) WORD
+        TAD     L400            /BUFFERS AND SEE IF THEY
+        DAC     BUF1            /WILL FIT
+        TAD     L400
+        CMA
+        TAD     L1
+        TAD     B.P             /OVERLAY PART A
+        SPA
+        JMP     B.A             /WON'T FIT IN FREE CORE
+/
+/B.2 CREATE IOBLK FROM SGNBLK AND BLOCK #4
+/
+B.2     LAW     -14
+        JMS     TRANIN          /.TRAN IN -14
+        LAC     L4              /BLOCK #4
+        LAC     ENDSBK          /FIRST NEW BUFFER
+        LAW     -400            /- # OF WORDS
+        LAC     BUF1            /SET UP TO PUT IOBLK IN
+        DAC*    L11             /2ND BUFFER
+        DZM*    BUF1            /FIRST WORD IS # OF HANDLERS
+        LAC     DEVSBK          /SET UP TO SEARCH
+        TAD     ML1             /DEVICE TABLE
+        DAC     P1
+B.2A    LAC     ENDSBK          /SEARCH TABLE IN BLOCK #4
+        DAC*    L10
+        LAC*    ENDSBK          /FIRST WORD OF TABLE IS
+        DAC     DEVTMP          /- # OF HANDLERS
+        JMS     NHAN            /FETCH NEXT HANDLER IN SGNBLK
+        JMP     B.2F            /NO MORE HANDLERS
+B.2B    DAC*    11              /PUT IN IOBLK
+        DAC     ANSWER
+B.2C    LAC*    10              /SEARCH BLOCK #4 FOR HANDLER
+        SAD     ANSWER          /DOES THIS ENTRY MATCH
+        SKP                     /YES
+        JMP     B.2E            /NO - GO TO NEXT ENTRY
+        LAC*    10              /FETCH TRANSFER VECTOR
+B.2D    DAC*    11              /PUT IN IOBLK
+        ISZ*    BUF1            /INCREMENT HANDLER COUNT
+        JMP     B.2A
+B.2E    LAC*    10              /GO PASSED TRANSFER VECTOR
+        ISZ     DEVTMP          /IS THIS LAST ENTRY
+        JMP     B.2C            /NO - TRY AGAIN
+        CLA                     /YES - PUT 0 IN IOBLK
+        JMP     B.2D            /INSTEAD OF TRANSFER VECTOR
+B.2F    LAC     SDEV1           /PUT # OF SYSTEM DEVICE IN
+        XOR     L3              /IOBLK
+        JMS     FHAN
+        SKP                     /HANDLER MISSING
+        JMP     B.2G
+        JMS     MPRINT          /PRINT ERROR
+        .SIXBT  'SYS DEV HAND MISSING<'
+        JMS     TERMER
+B.2G    LAC     HANNO           /PUT # IN IOBLK
+        DAC*    11
+        LAC*    BUF1            /NEGATE IOBLK FIRST WORD
+        CMA
+        TAD     L1
+        DAC*    BUF1
+        LAC*    L11             /COMPUTE SIZE OF IOBLK
+        CMA
+        TAD     BUF1
+        DAC     HANNO
+        JMS     TRANOT          /.TRAN OUT IOBLK TO .DAT -15
+        LAC     IOBLK           /BLOCK #
+        LAC     BUF1            /FIRST ADDRESS
+        LAC     HANNO           /# OF WORDS
+        LAC     ENDSBK          /COMPARE BUFFER FIRST ADDRESS
+/
+/B.3    PROCESS SKPBLK
+/
+B.3     LAW     -14
+        JMS     TRANIN          /.TRAN IN SKPBLK FROM .DAT -14
+        LAC     SKPBL1          /BLOCK #
+        LAC     ENDSBK          /FIRST ADDRESS
+        LAW     -400            /-# OF WORDS
+B.3A    JMS     MPRINT          /ASK
+        .SIXBT  '%B. DISPLAY SKIP CHAIN? <'
+        JMS     YN              /ANSWER YES OR NO
+        JMP     B.3A            /SYNTAX ERROR
+        JMP     B.3B            /YES
+        LAC     LNOP            /NO; IMPOSE I/O SUPPRESSION
+        DAC     IOSUP
+B.3B    LAC     ENDSBK          /SEARCH OLD SKIP TABLE
+        DAC*    L10
+        DAC*    L11
+        LAC*    ENDSBK          /FIRST WORD OF SKPBLK IS
+        CMA                     /# OF SKIPS (+)
+        TAD     L1
+        DAC     DEVTMP          /PUT -# OF SKIPS IN DEVTMP
+        DZM*    ENDSBK          /0 # OF SKIPS IN SKPBLK
+B.3C    LAC*    10              /GET NEXT SKIP
+        JMS     FSKPN           /IS IT IN NEW SYSTEM
+        JMP     B.3D            /NO
+        DAC*    11              /YES; PUT IN NEW TABLE
+        ISZ*    ENDSBK          /COUNT # OF NEW SKIPS
+        LAC*    P1              /PUT MNEMONIC IN SKPD
+        DAC     SKPD
+        ISZ     P1
+        LAC*    P1
+        DAC     SKPD+1
+        JMS     MPRINT          /DISPLAY SKP
+SKPD    XX
+        XX
+        .SIXBT  '%<'
+B.3D    ISZ     DEVTMP          /IS THIS LAST OLD SKIP?
+        JMP     B.3C            /NO - GO BACK FOR MORE
+        JMS     INSKP           /YES - NOW SET UP FOR LOOK
+B.3E    JMS     NSKP            /AT NEW SKIPS IN TABLE
+        JMP     B.4             /END OF TABLE REACHED
+        DAC     NSKP            /SAVE IOT INSTRUCTION
+        LAC     ENDSBK          /SET UP TO SEARCH NEW SKIP
+        DAC*    L10             /TABLE SO FAR TO CHECK
+        LAC*    ENDSBK          /IF THIS SKIP IS NEW
+        CMA
+        TAD     L1
+        DAC     DEVTMP          /-# OF SKIPS SO FAR
+B.3G    LAC*    10              /GET NEXT SKIP FROM SKPBLK TABLE
+        SAD     NSKP            /IS IT SAME AS PROPOSED NEW SKIP
+        JMP     B.3E            /YES - IGNORE THIS SKIP
+        ISZ     DEVTMP          /NO - HAVE WE REACHED END
+        JMP     B.3G            /NO - ITERATE
+        LAC     NSKP            /YES - GOOD ONE - ADD TO 
+        DAC*    10              /TABLE AND ADD 1 TO TABLE SIZE
+        ISZ*    ENDSBK          /CHECK IF SIZE IS TOO
+        LAC*    ENDSBK          /BIG (50(8) IS MAXIMUM)
+        SAD     L51
+        SKP
+        JMP     B.3H            /NOT TOO BIG -
+        LAC     LSKP            /TOO MANY SKIPS
+        DAC     IOSUP
+        JMS     MPRINT
+        .SIXBT  'TOO MANY SKIPS<'
+        JMS     TERMER
+B.3H    LAC*    P1              /DISPLAY NEW SKIP
+        DAC     SKPD1
+        LAC     P1
+        DAC*    L16
+        LAC*    16
+        DAC     SKPD1+1
+        JMS     MPRINT
+SKPD1   XX
+        XX
+        .SIXBT  '%<'
+        JMP     B.3E            /GO BACK FOR MORE
+/
+/B.4    CHANGE SKIP CHAIN ORDER
+/
+B.4     LAC     LSKP            /REMOVE I/O SUPPRESSION
+        DAC     IOSUP
+B.4A    JMS     MPRINT          /ASK
+        .SIXBT  '%CHANGE SKIP CHAIN ORDER? <'
+        JMS     YN              /YES OR NO
+        JMP     B.4A            /BAD SYNTAX
+        JMP     B.4N            /YES
+        LAC     LNOP            /NO
+        DAC     IOSUP
+B.4N    JMS     MPRINT
+        .SIXBT  '%TYPE NAMES IN NEW ORDER($ CAUSES FIRST'
+        .SIXBT  '%UNUSED SKIP FROM OLD ORDER TO BE SUPPLIED):%<'
+        LAC     ENDSBK          /SET UP POINTER TO INDICATE
+        DAC     P4              /FIRST UNUSED SKIP FROM OLD
+        ISZ     P4              /ORDER
+        LAW     -51             /COUNT SKIPS FOR CLEANUP
+        DAC     SKPD1           /AVAILABLE REGISTER
+        LAC*    ENDSBK          /SET UP COUNTER FOR
+        CMA                     /MAX, # OF SKIPS IN SKIP CHAIN
+        TAD     L1
+        DAC     DEVTMP
+B.4B    JMS     MULANS          /RECEIVE ANSWER
+        JMP     MULBAD          /BAD SYNTAX
+        JMP     B.4F            /$-ADD NEXT AVAILABLE SKIP
+        JMP     B.4B1           /SYMBOL ONLY IS VALID
+        LAC     ANSWER          /# IS ILLEGAL
+        SNA
+        JMP     B.4J            /SINGLE CR MEANS STOP
+        JMP     NUMBAD
+B.4B1   JMS     FSKPM
+        JMP     B.4I            /NOT VALID AS SKIP IOT MNEMONIC
+        DAC     FSKPM
+        LAC     ENDSBK          /SEARCH SKPBLK TABLE SO FAR
+B.4C    TAD     L1              /SKIP OVER LAST ENTRY
+        DAC     P1
+        SAD     P4              /HAVE WE REACHED FIRST UNUSED OLD
+        JMP     B.4D            /ORDER SKIP (YES)
+        LAC*    P1              /NO - IS THIS SAME AS NEW
+        SAD     FSKPM           /SKIP
+        JMP     MULBAD          /YES - ERROR
+        LAC     P1              /ITERATE -(NO)
+        JMP     B.4C
+B.4D    LAC*    P1              /FIND SKIP IN UNUSED OLD ORDER
+        SAD     FSKPM           /IS THIS IT?
+        JMP     B.4E            /FOUND (YES)
+        ISZ     P1              /NO - ITERATE
+        JMP     B.4D
+B.4E    LAC     P1              /MOVE OLD UNUSED SKIPS DOWN
+        SAD     P4              /WAS THIS LAST SKIP TO BE PUSHED?
+        JMP     B.4G            /YES - PUT SKIP IN HOLE MADE
+        DAC     P2              /NO - PUSH DOWN NEXT ENTRY
+        TAD     ML1
+        DAC     P1
+        LAC*    P1
+        DAC*    P2
+        JMP     B.4E
+B.4F    LAC*    P4              /FETCH NEXT UNUSED SKIP
+        JMS     FSKPN           /GET MNEMONICS
+        JMS     TERMER          /THIS LOCATION SHOULD NEVER BE REACHED
+        LAC*    P1              /DISPLAY MNEMONIC
+        DAC     SKPD2
+        ISZ     P1
+        LAC*    P1
+        DAC     SKPD2+1
+        JMS     MPRINT
+SKPD2   XX
+        XX
+        .SIXBT  '%<'
+        JMP     B.4H            /GO TO NEXT POSITION
+B.4I    LAC     ANSWER          /ARE WE DONE?
+        SAD     LDON
+        JMP     B.4J            /YES
+        JMP     MULBAD          /NAME NOT THAT OF SKIP IN TABLE
+B.4G    LAC     FSKPM
+        DAC*    P4
+B.4H    ISZ     P4              /GO TO NEXT OLD UNUSED SKIP IN TABLE
+        ISZ     SKPD1
+        ISZ     DEVTMP          /IS THIS THE END?
+        JMP     B.4B            /NO - ITERATE
+        JMP     B.4L
+B.4J    LAC     DEVTMP          /SUBTRACT SKIPS ELIMINATED
+        TAD*    ENDSBK          /FROM SKPBLK # OF SKIPS
+        DAC*    ENDSBK
+B.4L    ISZ     SKPD1           /0 REST OF SKPBLK SKIP TABLE
+        SKP
+        JMP     B.5             /FINISHED
+        DZM*    P4
+        ISZ     P4
+        JMP     B.4L
+/
+/B.5 SPECIAL DEVICE QUESTIONS
+/
+B.5     LAC     LSKP
+        DAC     IOSUP
+        LAC     LSPDF           /IS THIS A 339 SYSTEM
+        JMS     FSKPN           /YES
+        JMP     B.5C            /NO
+B.5A    JMS     MPRINT
+        .SIXBT  '%339 LOAD DEFAULT LOAD? <'
+        LAC     SCOM4           /GET OLD CASE
+        AND     L10000
+        SZA
+        JMS     Y               /OLD YES
+        JMS     N               /OLD NO
+        JMS     YN              /YES OR NO
+        JMP     B.5A            /SYNTAX ERROR
+        SKP                     /YES
+        JMP     B.5B            /NO
+        LAC     L10000          /SET SCOM4 BIT5
+        XOR     SCOM4N
+        DAC     SCOM4N
+B.5B    JMS     MPRINT
+        .SIXBT  '%LOAD VC38 TABLE? <'
+        LAC     SCOM4
+        AND     L20000
+        SZA
+        JMS     Y               /OLD YES
+        JMS     N               /OLD NO
+        JMS     YN
+        JMP     B.5B            /BAD SYNTAX
+        SKP                     /YES
+        JMP     B.5C            /NO
+        LAC     L20000          /SET .SCOM+4 BIT 4
+        XOR     SCOM4N
+        DAC     SCOM4N
+B.5C    LAC     LMTSF           /MAGTAPE IN SYSTEM
+        JMS     FSKPN
+        JMP     B.5F            /NO
+B.5D    JMS     MPRINT          /YES
+        .SIXBT  '%7 CHANNEL MAGTAPE? <'
+        LAC     SCOM4
+        AND     L4000
+        SNA
+        JMS     Y               /OLD YES 7 CHANNEL
+        JMS     N               /OLD NO 9 CHANNEL
+        JMS     YN
+        JMP     B.5D            /BAD SYNTAX
+        JMP     B.5F            /YES
+        LAC     SCOM4N          /NO
+        XOR     L4000
+        DAC     SCOM4N
+/
+/LINE PRINTER BUFFER SIZE
+/
+B.5F    LAC     LLSDF           /LINE PRINTER IN SYSTEM
+        JMS     FSKPN           /YES
+        JMP     B.5F1A          /NO
+        LAC     SCOM4           /PUT OLD BIT INTO AC
+        RTR                     /BITS 16,17
+        RTR
+        AND     L3              /CLEAN OFF
+        SNA
+        JMP     B.5F1           /NO DEFAULT VALUE
+        TAD     B.5F            /COMPUTE OLD VALUE
+        DAC     .+1
+        XX
+        DAC     B.5FD
+B.5F1   JMS     MPRINT          /PRINT MESSAGE
+        .SIXBT  '%LINE PRINTER LINE SIZE(80, 120, OR 132)['
+B.5FD   .SIXBT  '@@@'
+        .SIXBT  '] <'
+        JMS     ANS             /RECEIVE ANSWER
+        JMP     B.5F1           /BAD SYNTAX
+        JMP     ALTBAD          /$ ILLEGAL
+        NOP                     /SYMBOL ONLY
+        LAC     ANSWER          /# ALSO
+        SNA
+        LAC     B.5FD           /DEFAULT OLD
+        SMA                     /IS IT LEGAL?
+        JMP     NPA             /MUST BE -
+        SAD     LS80            /80 CHARACTERS
+        LAC     L1
+        SAD     LS120           /120 CHARACTERS
+        LAC     L2
+        SAD     LS132           /132 CHARACTERS
+        LAC     L3
+        SPA!CLL                 /IS IT ONE OF THE THREE
+        JMP     NPA             /NO
+        RTL                     /YES MOVE BITS BACK TO PLACE
+        RTL
+        XOR     SCOM4N          /BITS 12,13
+        DAC     SCOM4N
+B.5F1A  LAC     SCOM4N          /MERGE NEW .SCOM+4 BITS INTO
+        XOR     SCOM4           /SCOM4 WITHOUT
+        XCT     NEWSYS          /CHANGING EAE OR ^QAREA
+        AND     X76777          /IF MODIFYING AN OLD SYSTEM
+        AND     Z77477          /DO NOT DESTROY BANK/PAGE BIT
+        XOR     SCOM4
+        DAC     SCOM4
+        DAC     SCOM4N
+        LAC     BEGSBK          /PUT NEW PARAMETERS
+        TAD     ML1             /IN SGNBLK
+        DAC*    L10
+        LAC     LSCOR1
+        TAD     ML1
+        DAC*    L11
+        LAW     PARSIZ          /PUT - SIZE OR PARAMETER
+        DAC     DEVTMP          /AREA IN COUNTER
+B.5G    LAC*    11
+        DAC*    10
+        ISZ     DEVTMP          /ARE WE FINISHED
+        JMP     B.5G            /NO
+        JMS     TRANOT          /YES OUTPUT SGNBLK
+        LAC     SGNBLK          /BLOCK #
+        LAC     BEGSBK          /FIRST ADDRESS
+        LAC     SGNEND          /SIZE
+        LAC     BUF1            /COMPARE BUFFER
+        JMS     TRANOT          /OUTPUT SKPBLK
+        LAC     SKPBL1          /BLOCK #
+        LAC     ENDSBK          /FIRST ADDRESS
+        LAW     -400            /-# OF WORDS
+        LAC     BUF1            /COMPARE BUFFER
+        LAC     C.P             /CHANGE ^P ADDRESS
+        DAC     CNTLP           /TO UNIT C
+/
+/C. SET UP MONITOR .SCOM AND .DAT TABLES
+/
+C.      JMS     MPRINT          /ASK
+        .SIXBT  '%C. DISPLAY .DAT SLOTS? <'
+        JMS     YN              /YES OR NO
+        JMP     C.              /BAD SYNTAX
+        JMP     C.1             /YES
+        LAC     LNOP            /NO; SET I/O SUPRESSION
+        DAC     IOSUP
+C.1     LAW     -15             /.TRAN -15 (IN) SGNBLK
+        JMS     TRANIN
+        LAC     SGNBLK          /BLOCK #
+        LAC     BEGSBK          /FIRST ADDRESS
+        LAC     SGNEND          /SIZE
+        LAW     -14             /.TRAN-14(IN) BLOCK #0
+        JMS     TRANIN
+        CLA                     /BLOCK #0
+        LAC     ENDSBK          /FIRST ADDRESS
+        LAW     -400            /-# OF WORDS
+        LAC     ENDSBK          /COMPUTE POSITION OF
+        TAD     L4
+        DAC     P4              /.SCOM+4
+        TAD     L14
+        DAC     P3              /.SCOM+20
+        XCT     NEWSYS          /IF IT IS AN OLD SYSTEM
+        JMP     C.1A            /DO NOT MODIFY .SCOM AND
+        LAC*    ENDSBK          /.SCOM+20
+        AND     L17777
+        XOR     BANKBT
+        DAC*    ENDSBK          /BANK BITS IN .SCOM
+        LAC     SCM20           /NEW .SCOM+20
+        DAC*    P3
+C.1A    LAC     SCOM4           /.SCOM+4 NEW CONTENTS
+        DAC*    P4
+        LAC     SGDATP          /COMPUTE BEGINNING OF
+        DAC     P4              /.DAT SLOT HANDLER NAMES
+        DAC     .DATP1          /IN SGNBLK
+        LAC     ENDSBK          /COMPUTE BEGINNING OF
+        TAD     L23             /.DAT SLOTS IN MONITOR
+        DAC     LDATBG
+        LAW     -115
+        TAD*    LDATBG
+        TAD     ENDSBK
+        DAC     P3
+        DAC     .DATP
+        LAW     -15             /FIRST .DAT SLOT IS -15
+        DAC     DEVTMP
+C.1B    LAC*    P4              /EXAMINE NEXT MNEMONIC
+        SNA                     /IS IT LEGAL TO MODIFY
+        JMP     C.1C            /NO; IGNORE
+        DAC     DEVHN           /PUT IT IN DISPLAY MESSAGE
+        JMS     FHAN            /IS IT IN NEW SYSTEM
+        JMP     C.1D            /NO; TYPE OUT NONE
+        LAC     HANNO           /FETCH HANDLER #
+        SNA                     /IS IT NON
+        JMP     C.1E            /YES
+        XOR*    P3              /NO; MERGE IN UNIT #
+        AND     L77777          /FROM OLD MONITOR
+        XOR*    P3
+        DAC*    P3              /PUT IT IN NEW MONITOR
+        RAR                     /MOVE UNIT # TO RIGHT 3
+        RTR
+        AND     L70000          /MASK OF HANDLER # ETC
+        XOR     L0END           /PUT IN REST PF MESSAGE
+        DAC     DEVHN+1         /PUT IN DISPLAY
+        JMS     CRLF            /TYPE CAR. RET.
+        LAC     DEVTMP          /TYPE .DAT SLOT #
+        JMS     SOCT
+        JMS     MPRINT          /TYPE HANDLER AND UNIT #
+        .SIXBT  ' '
+DEVHN   .SIXBT  '@@@@<'
+C.1C    ISZ     P3              /BUMP TO NEXT .DAT SLOT
+        ISZ     P4
+        ISZ     DEVTMP
+        NOP
+        LAC     DEVTMP          /ARE WE FINISHED
+        SAD     L11
+        JMP     C.2             /YES
+        JMP     C.1B
+C.1D    LAC     LNON            /PUT 'NON' IN .DAT SLOT
+        DAC*    P4
+C.1E    JMS     CRLF            /TYPE CAR. RET.
+        LAC     DEVTMP          /PRINT .DAT SLOT #
+        JMS     SOCT
+        JMS     MPRINT          /PRINT 'NONE'
+        .SIXBT  ' NONE<'
+        DZM*    P3              /0 MONITOR .DAT SLOT
+        JMP     C.1C            /BUMP .DAT SLOT POINTERS
+C.2     LAC     LSKP            /TURN OFF I/O SUPRESSION
+        DAC     IOSUP
+        JMS     MPRINT          /PRINT HEADING
+        .SIXBT  '%%ALTER .DAT SLOTS:%<'
+C.2A    JMS     MULANS          /FETCH ASSIGNMENT
+        JMP     MULBAD          /SYNTAX ERROR
+        JMP     ALTBAD          /ALT MODE MEANINGLESS
+        JMP     C.2A2           /SYMBOL ONLY
+        LAC     ANSWER          /# MEANINGLESS HERE
+        SNA
+        JMP     C.3A            /SINGLE CR MEANS STOP
+        JMP     EXAM
+C.2A2   LAC     ANSWER          /ARE WE THROUGH
+        SAD     LDON
+        JMP     C.3A            /YES
+        AND     Z70000          /NO; IS IT A
+        SAD     LAY
+        JMP     C.2A1           /YES - GOOD
+EXAM    JMS     MPRINT          /NO; GIVE HIM EXAMPLE
+        .SIXBT  'EX:%>A DTA2 -4/DT1 -5,-6/DT -1%<'
+        JMP     MULBAD
+C.2A1   JMS     MULAN2          /RECEIVE SECOND PART
+        JMP     MULBAD          /SYNTAX ERROR
+        JMP     EXAM            /$ MEANINGLESS
+        SKP                     /SYMBOL ONLY ONLY LEGAL EXIT
+        JMP     EXAM            /# ALSO ILLEGAL
+        LAC     ANSWER+1
+        SNA                     /IS IT FULL NAME
+        JMP     C.2B            /NO; CHECK FOR UNIT #
+        AND     L7777           /IS IT 4 LETTERS
+        SZA
+        JMP     EXAM            /NO - BAD
+        LAC     ANSWER          /YES - IS IT NONE
+        SAD     LNON
+        JMP     C.2E            /YES
+        LAC     ANSWER+1                /GET UNIT #
+        DAC     DEVTMP          /STORE AWAY
+        AND     Z00000          /STRIP OF ALL BUT # BITS
+        SAD     Y00000          /IS IT #
+        SKP                     /YES - GOOD
+        JMP     C.2F            /NO - BAD
+C.2D    LAC     ANSWER          /IS HANDLER AVAILABLE
+        JMS     FHAN
+        JMP     C.2G            /NO - NOT IN SYSTEM
+        DAC     FHAN            /SAVE HANDLER NAME
+C.2D1   JMS     MULAN2          /FETCH .DAT SLOT
+        JMP     EXAM            /SYNTAX ERROR
+        JMP     EXAM            /$ MEANINGLESS
+        JMP     SYMBAD          /SYMBOL ONLY
+        LAC     NUMBER          /# ONLY CORRECT ANSWER
+        SPA                     /IS # POSITIVE
+        TAD     L1              /NO - MAKE 1'S COMP INTO
+                                /2'S COMPLEMENT
+        TAD     ML10            /IS # LEGAL
+        SMA!SZA
+        JMP     C.2H            /.DAT SLOT GREATER 10
+        TAD     L25
+        SPA
+        JMP     C.2H            /.DAT SLOT LESS THAN -15
+        DAC     ANSWER          /SAVE
+        TAD     .DATP1          /COMPUTE .DAT ENTRY IN
+        DAC     P3              /SGNBLK
+        LAC*    P3              /FETCH CONTENTS
+        SNA                     /IS THIS .DAT SLOT LEGAL
+        JMP     C.2H            /NO
+        LAC     FHAN            /PUT NEW HANDLER IN SGNBLK .DAT
+        DAC*    P3              /SLOT
+        LAC     ANSWER          /COMPUTE .DAT SLOT LOCATION
+        TAD     .DATP           /IN MONITOR
+        DAC     P4
+        LAC     DEVTMP          /FETCH HANDLER UNIT
+        RTL                     /PUT IN POSITION
+        RAL
+        AND     Z00000          /CLEAN OFF OTHER BITS
+        XOR     HANNO           /COMBINE WITH HANDLER #
+        DAC*    P4              /PUT IN MONITOR .DAT SLOT
+        LAC     OP
+        SAD     L57
+        JMP     C.2A1           /'/'
+        SAD     L54
+        JMP     C.2D1           /,
+        JMP     C.2A            /GO BACK FOR MORE
+C.2B    LAC     ANSWER          /IS UNIT # IN HANDLER
+        AND     L70             /INSTEAD OF IMPLIED "A"
+        SAD     L60
+        JMP     C.2C            /YES
+        LAC     ANSWER
+        AND     L77
+        SNA
+        ISZ     ANSWER
+C.2E    DZM     DEVTMP          /NO - UNIT# IMPLIED 0
+        JMP     C.2D
+C.2C    LAC     ANSWER          /GET UNIT #
+        RTR
+        RTR
+        RTR
+        RAR
+        DAC     DEVTMP          /STORE AWAY
+        LAW     1               /PUT A IN HANDLER NAME
+        XOR     ANSWER
+        AND     L77
+        XOR     ANSWER
+        DAC     ANSWER
+        JMP     C.2D            /PROCESS AS OTHER EXP.
+C.2F    JMS     MPRINT
+        .SIXBT  'BAD UNIT #%<'
+        JMP     EXAM
+C.2G    JMS     MPRINT
+        .SIXBT  'BAD HANDLER%<'
+        JMP     EXAM
+C.2H    JMS     MPRINT
+        .SIXBT  'BAD .DAT SLOT%<'
+        JMP     EXAM
+/
+/C.3 OUTPUT SGNBLK AND BLOCK # 0
+/
+C.3A    JMS     TRANOT          /.TRAN -15 BLOCK 0
+        CLA                     /BLOCK #
+        LAC     ENDSBK          /FIRST ADDRESS
+        LAW     -400            /# OF WORDS
+        LAC     BUF1            /COMPARE BUFFER
+        JMS     TRANOT          /.TRAN -15 SGNBLK (OUT)
+        LAC     SGNBLK          /BLOCK #
+        LAC     BEGSBK          /FIRST ADDRESS
+        LAC     SGNEND          /SIZE OF SGNBLK
+        LAC     BUF1            /COMPARE BUFFER
+        XCT     NEWSYS
+        SKP
+        JMP     C.4
+        JMS     MPRINT
+        .SIXBT  '%SGEN COMPLETE%<'
+C.3     .EXIT
+/
+/READ IN .SGEN2
+/
+BNSG2   12                      /SIZE OF SGEN1 IN BLOCKS
+FSTAD   13424                   /FIRST ADDRESS OF .SGEN2
+PSZC    4200                    /SIZE OF .SGEN2
+STAD    13424                   /STARTING ADDTESS OF .SGEN2
+C.4     LAC     C.3P
+        DAC     CNTLP
+        JMS     CRLF
+        LAC     BNSG2           /NOW CONTAINS BLOCK # OF .SGEN2
+        DAC     .DTBLK
+        LAC     FSTAD           /.LOC -1
+        TAD     ML1
+        XOR     XBANK           /BANK BITS
+        DAC     .DTCA
+        LAC     PSZC            /PROGRAM SIZE
+        CMA                     /2'S COMPLEMENT
+        TAD     L1
+        DAC     .DTWC
+        IOF+10                  /TURN OFF API AND PI
+        ISA
+        LAC     STAD            /STARTING ADDRESS IN 0
+        XOR     XBANK
+        DAC*    L0
+        LAC     L21000          /READ UNIT 0
+        DAC     .DTSRC
+        LAC     LDTBEG          /GO BACK TO BOOTSTRAP
+        XOR     XBANK           /ON ERROR TO TRY AGAIN
+        DAC*    L.MED
+        JMP     .DTBEG          /GO TO BOOTSTRAP
+/
+/PRINT ROUTINE
+/       JMS     MPRINT
+/       .SIXBT  'MESSAGE'
+/       %SIGNIFIES CARRIAGE RETURN
+/       <SIGNIFIES END OF MESSAGE
+/
+KLCNT   0
+TVCNT   0
+KLCNTB  0
+MPRINT  0                       /POINTS TO FIRST WORD OF MESSAGE
+        LAW     -1              /SET UP FOR BEGINNING
+        DAC     KLCNT
+        DZM     KLPUT           /.INIT BUFFER
+        JMS     OUTLIN
+MSNXTC  ISZ     KLCNT           /IS THIS THE FIRST CHARACTER
+        JMP     KLFSXT          /NO
+        LAC*    MPRINT          /YES; FETCH NEW WORD
+        ISZ     MPRINT          /BUMP POINTER
+        DAC     TVCNT           /STORE
+        LAW     -3              /3 CHAR. PER WORD
+        DAC     KLCNT
+KLFSXT  LAC     TVCNT           /FETCH OUTPUT
+        RTL                     /6 LEFT
+        RTL
+        RTL
+        DAC     TVCNT           /STORE FOR NEXT CHAR
+        RAL                     /GET LINK INTO AC 17
+        AND     L77             /CLEAN
+        DAC     KLCNTB          /SAVE
+        AND     L40
+        SNA!STL                 /IS CHAR. IN NEED OF 100?
+        CLL
+        LAC     KLCNTB
+        SNL!SZA
+        XOR     L100            /YES
+        SAD     L45             /% MEANS CAR.RET. LF
+        JMP     MSCRLF
+        SAD     L74             /< MEANS END OF MESSAGE
+        JMP     MPEND
+        SZA                     /@ MEANS IGNORE
+        JMS     KLPUT           /PUT IN OUTPUT BUFFER
+        JMP     MSNXTC          /GET ANOTHER CHARACTER
+MSCRLF  JMS     OUTLIN          /OUTPUT LINE
+        JMS     CRLF            /GIVE A CAR.RET.LF
+        JMP     MSNXTC          /START NEW LINE
+MPEND   JMS     OUTLIN          /OUTPUT LINE IF NECESSARY
+        JMP*    MPRINT
+/
+/IOPS ASCII PACKING ROUTINE
+/
+KLPUTP  0
+KL57    0
+KLCHR2  0
+KLLIT   JMP     KLJ57
+KLPUT   0
+        AND     L177            /CLEAN OFF
+        DAC     KLCHR2          /SAVE
+        CLL
+        LAC     KL57            /GET CHARACTER POSITION
+        TAD     KLLIT           /COMPUTE JMP
+        DAC     .+2
+        LAC     KLCHR2
+        XX                      /MODIFIED JMP
+KLJ57   JMP     KL571           /CHAR1
+        JMP     KL572           /CHAR2
+        JMP     KL573           /CHAR3
+        JMP     KL574           /CHAR4
+        JMP     KL575           /CHAR5
+KL571   RTR                     /8 RIGHT
+        RTR
+        RTR
+        RTR
+KL571A  DZM*    KLPUTP          /CLEAR WORD
+        JMP     KLND57
+KL572   RTL                     /4 LEFT
+        RTL
+        JMP     KLND57
+KL573   RTR                     /FIRST 4 CHAR
+        RAR
+        AND     L17             /CLEAN OFF
+        XOR*    KLPUTP
+        DAC*    KLPUTP
+        ISZ     KLPUTP          /LAST WORD OF PAIR
+        LAC     KLCHR2          /2ND HALF
+        RTR                     /4 RIGHT
+        RTR
+        AND     Z00000
+        JMP     KL571A
+KL574   RTL                     /8 LEFT
+        RTL
+        RTL
+        RTL
+        JMP     KLND57
+KL575   RAL
+        DZM     KL57            /START WITH NEW WORD PAIR
+        SKP
+KLND57  ISZ     KL57            /BUMP CHAR. POINTER
+        XOR*    KLPUTP
+        DAC*    KLPUTP
+        LAC     KL57
+        SNA
+        ISZ     KLPUTP          /2ND WORD COMPLETE
+        JMP*    KLPUT
+/
+/OUTPUT A LINE IF NECESSARY
+/
+OUTLIN  0
+        LAC     KLPUT           /HAS ANYTHING BEEN PACKED
+        SNA
+        JMP     OUTL            /NO EXIT
+        LAC     L175            /PACK FINAL ALT MODE
+        JMS     KLPUT
+        DZM     KLPUT           /CLEAR PACKING FLAG
+        XCT     IOSUP           /IS I/O SUPRESSION ON
+        JMP     OUTL            /YES DO NOT OUTPUT
+        CAL     2775            /.WRITE -3 IOPS ASCII
+        11
+TYOBFP  TYOBUF                  /BUFFER ADDRESS
+        -20
+        .WAIT   -3              /WAIT FOR COMPLETION
+OUTL    LAC     TYOBFP          /SET UP BUF POINTERS
+        TAD     L2
+        DAC     KLPUTP
+        DZM     KL57
+        JMP*    OUTLIN
+/
+/TERMINAL ERROR ROUTINE
+/
+TERMER  0
+        JMS     MPRINT
+        .SIXBT  '%ABORT%<'
+        JMP     C.3
+/
+/ACCEPT YES (Y) OR NO (N) ANSWERS
+/
+/       JMS     YN
+/       BAD SYNTAX RETURN
+/       YES     RETURN
+/       NO      RETURN
+/
+YN      0
+IOSUP   SKP                     /I/O SUPRESSION MEANS
+        JMP     YN1             /YES BY DEFAULT
+BCAL1   CAL     3776            /READ -2 IN IMAGE ASCII
+L10     10
+TYIBFP  TYIBUF                  /INPUT BUFFER POINTER
+BWD1    -3
+        .WAIT   -2              /WAIT FOR COMPLETION
+        LAC     TYIBUF+2
+BSW1    JMP     .+4
+BSW     RTL
+        RTL
+        RTL
+        AND     L77
+        SAD     L16             /IS IT N?
+        JMP     YN2             /YES, ANSWER IS NO
+        SAD     L31             /IS IT Y?
+        JMP     YN1             /YES, NSWER IS YES
+        JMS     MPRINT
+        .SIXBT  '%"Y"/"N"<'
+        SKP
+YN1     ISZ     YN
+STXCR   JMS     CRLF            /SUPPLY CAR. RET LF
+        JMP*    YN
+YN2     ISZ     YN
+        JMP     YN1
+/
+/PRINT AC IN OCTAL WITH 0 SUPRESSION
+/
+SUPOCT  0
+        DAC     SUPO1           /SAVE AC
+        LAW     -6              /6 DIGITS
+        DAC     SUPO2
+TYPE61  LAC     SUPO1           /UNSAVE #
+        RTL                     /ROTATE 3 LEFT
+        RAL     
+        DAC     SUPO1           /STORE FOR NEXT TRY
+        RAL                     /GET FROM LINK
+        AND     L7              /CLEAN
+        SNA
+        JMP     .+3
+        DZM     SUP             /FIRST NON-ZERO DIGIT
+        SKP
+        SAD     SUP             /SUPRESSION ON?
+        JMP     TYPE62          /NO
+        LAW     -1              /YES, LAST 0?
+        SAD     SUPO2
+        SKP!CLA                 /YES PRINT
+        JMP     .+3             /NO OMIT
+TYPE62  XOR     L60
+        JMS     KLPUT           /PACK
+        ISZ     SUPO2           
+        JMP     TYPE61
+        JMS     OUTLIN          /OUTPUT NUMBER
+        ISZ     SUP             /STOP I/O SUPPRESSION
+        JMP*    SUPOCT
+SUP     1
+SUPO1   0
+SUPO2   0
+/
+/PRINT AC WITHOUT 0 SUPPRESSION
+/
+NUMOUT  0
+        DZM     SUP
+        JMS     SUPOCT
+        JMP*    NUMOUT
+/
+/PRINT AC AS SIGNED NUMBER WITH 0 SUPPRESSION
+/
+SOCT    0
+        SMA
+        JMP     SOCT1
+        CMA
+        TAD     L1
+        DAC     SUPOCT
+        LAW     55
+        JMS     KLPUT
+        LAC     SUPOCT
+SOCT1   JMS     SUPOCT
+        JMP*    SOCT
+/
+/SINGLE AND MULTILINE ANSWER ROUTINES
+/       JMS ANS (OR MULANS OR MULAN2)
+/       BAD SYNTAX RETURN
+/       $ (ALTMODE) RETURN
+/       SYMBOL ONLY RETURN
+/       NUMBER ALSO RETURN
+/
+/       ANS IS SINGLE LINE ANSWER ROUTINE
+/       MULANS IS MULTILINE ANSWER ROUTINE
+/       MULAN2 IS ENTRY POINT FOR FURTHER LOOKING
+/       AT THE SAME LINE
+MULAN2  0
+        LAC     OP              /MORE ON THIS LINE
+        SNA
+        JMP     MULBAD          /NO ERROR
+        LAC     MULAN2
+        DAC     ANS
+        JMP     MULANC
+KLGET5  0                       /TEMPORARY STORAGE
+KLWD1   0
+KLWD2   0
+KLWD3   0
+KLWD4   0
+OP      0                       /OPERATOR CONTINUE FLAG
+ANS1    0
+NEGFLG  0                       /# IS NEGATIVE FLAG
+NUMFLG  0                       /ANSWER OCTAL # FLAG
+MULANS  0                       /MULTILINE ENTRY POINT
+        JMS     MPRINT          /GIVE MULTILINE GO AHEAD
+        .SIXBT  '><'
+MULA1   LAC     MULANS
+        DAC     ANS
+        SKP
+ANS     0                       /SINGLE LINE ANSWER ENTRY
+        XCT     IOSUP           /IF I/O SUPPRESSION ON TAKE $ EXIT
+        JMP     ANS15
+        LAC     TYIBF1          /SET UP BUFFER FOR
+        TAD     L1              /UNPACKING
+        DAC*    L17
+BCHCAL  CAL     2776            /.READ-2 IN IOPS ASCII
+        10
+TYIBF1  TYIBUF                  /BUFFER POINTER
+BCHWD   -46                     /BUFFER SIZE
+        CAL     776             /.WAIT-2
+L12     12
+        LAW     -1
+        DAC     KLGET5
+MULANC  DZM     NEGFLG          /CLEAR FLAGS AND ANSWER
+        DZM     NUMBER          /REGISTERS
+        DZM     NUMFLG
+        DZM     OP
+        DZM     ANSWER
+        DZM     ANSWER+1
+        LAC     ANSWRP
+        DAC     ANS1
+ANS2    LAW     -3              /3 .SIXBT CHAR. /REG.
+        DAC     MPRINT
+ANS17   ISZ     KLGET5          /IS THIS FIRST CHAR. OF PAIR
+        JMP     KL5GET          /NO
+        LAC*    17              /YES FETCH NEXT WORD
+        DAC     KLWD1           /PAIR
+        LAC*    17
+        DAC     KLWD2
+        LAW     -5              /5 PER WORD PAIR
+        DAC     KLGET5
+Z77770=.
+KL5GET  LAW     -10             /SHIFT WORD PAIR
+        DAC     KLWD3
+KL6GET  LAC     KLWD2
+        RAL
+        ISZ     KLWD3           /IS SHIFTING DONE?
+        JMP     ANS5            /NO
+        AND     L177            /YES; CLEAN
+        DAC     KLWD4           /SAVE
+        AND     L170            /# (OCTAL)
+        SAD     L60
+        JMP     ANS6            /YES
+ANS13   LAC     KLWD4           /UNSAVE
+        SAD     L55             /-?
+        JMP     ANS7
+        SAD     L40             /SPACE?
+        JMP     ANS16
+        SAD     L45             /% ILLEGAL
+        JMP     ANS40
+        SAD     L74             /< ILLEGAL
+        JMP     ANS40
+        SAD     L175            /ALT MODE
+        JMP     ANS8
+        SAD     L15             /CAR. RET.?
+        JMP     ANS9
+        SAD     L75             /=?
+        JMP     ANS16
+        SAD     L57             /'/'
+        JMP     ANS16
+        SAD     L54             /,
+        JMP     ANS16
+        ISZ     NUMFLG          /THIS IS NOT A NUMBER
+ANS3    AND     L77             /CLEAN TO .SIXBT
+        ISZ     MPRINT          /LAST CHAR. IN WORD
+        JMP     ANS4            /NO
+        XOR*    ANS1            /YES PUT IN ANSWER
+        DAC*    ANS1
+        ISZ     ANS1            /GO TO NEXT WORD
+        LAC     ANS1
+        SAD     TYIBFP          /IS IT LAST WORD?
+        JMP     ANS50           /YES - TOO LONG
+        JMP     ANS2            /NO - TRY AGAIN
+ANS4    CLL
+        ISZ     MPRINT          /IS IT 2ND LAST LETTER
+        JMP     ANS12           /NO - MUST BE FIRST
+        RTL                     /YES - ROTATE 6 LEFT
+        RTL
+        RTL
+        XOR*    ANS1            /PUT IN ANSWER
+        DAC*    ANS1
+        LAW     -1              /DO LAST CHAR. NEXT
+        JMP     ANS2+1
+ANS12   RCR                     /ROTATE 7 RIGHT
+        RTR
+        RTR
+        RTR
+        DAC*    ANS1
+        LAW     -2              /DO SECOND NEXT
+        JMP     ANS2+1
+ANS16   DAC     OP
+        LAC     ANSWER          /INITIAL
+        SZA
+        JMP     ANS9            /NO
+        DZM     OP              /YES
+        JMP     ANS17
+ANS5    DAC     KLWD2           /KEEP ROTATING
+        LAC     KLWD1
+        RAL
+        DAC     KLWD1
+        JMP     KL6GET
+ANS6    LAC     NUMBER          /MULTIPLY NUMBER BY 8
+        RCL
+        RTL
+        XOR     KLWD4           /PUT NEW DIGIT IN
+        AND     Z77770
+        XOR     KLWD4
+        DAC     NUMBER
+ANS6A   LAC     KLWD4           /USAVE
+        JMP     ANS3
+ANS7    ISZ     NEGFLG          /NEGATIVE #
+        JMP     ANS6A
+ANS8    LAC     ANSWER          /IS ALTMODE ALONE?
+        SNA
+        JMP     ANS10           /YES
+        JMS     CRLF            /NO FURNISH CAR. RET. LF
+ANS9    ISZ     ANS             /TERMINATE THIS LOOK
+        ISZ     ANS
+        LAC     NEGFLG          /IF NEGATIVE #
+        SNA
+        JMP     ANS14
+        LAC     NUMBER          /FORM 1'S COMPLEMENT
+        CMA
+        DAC     NUMBER
+ANS14   LAC     NUMFLG          /IS THIS A NUMBER
+        SNA
+ANS15   ISZ     ANS             /YES BUMP RETURN
+        JMP*    ANS
+ANS10   JMS     MPRINT          /PRINT $
+        .SIXBT  '$<'
+        JMP     ANS15           /TAKE $ EXIT
+MULBAD  JMS     MPRINT          /BAD SYNTAX
+        .SIXBT  'X><'
+        JMP     MULA1
+ALTBAD  JMS     MPRINT          /ALT MODE MEANINGLESS HERE
+        .SIXBT  ' ?%<'
+        LAW     -1
+ANS60   TAD     ANS
+        DAC     ANS
+        JMP*    ANS
+SYMBAD  JMS     MPRINT          /ANSWER S.B. OCTAL #
+        .SIXBT  'OCTAL #%<'
+        LAW     -2
+        JMP     ANS60
+NUMBAD  JMS     MPRINT          /ANSWER SHOULD BE SYMBOLIC
+        .SIXBT  'SYM ONLY%<'
+        JMP     NPA1
+NPA     JMS     MPRINT          /NOT POSSIBLE ANSWER
+        .SIXBT  '?%<'
+NPA1    LAC     NUMFLG          /WAS ANSWER OCTAL #
+        SZA
+        ISZ     ANS             /NO; BUMP RETURN
+        LAW     -3
+        JMP     ANS60
+ANS40   JMS     MPRINT          /NEITHER % OR < ARE LEGAL
+        .SIXBT  'PER CENT OR LEFT ANGLE BRACKET ILLEGAL%<'
+        JMP*    ANS
+ANS50   JMS     MPRINT          /ANSWER TO LONG
+        .SIXBT  'TOO LONG%<'
+        JMP*    ANS
+/
+/       JMS Y
+/
+Y       0
+        JMS     MPRINT
+        .SIXBT  '(Y) <'
+        ISZ     Y
+        JMP*    Y
+/
+/       JMS N
+/
+N       0
+        JMS     MPRINT
+        .SIXBT  '(N) <'
+        JMP*    N
+/
+/TRAN IN ROUTINE FROM .DAT IN AC
+/
+TRANIN  0
+        AND     L777            /CLIP OFF
+        DAC     TIN1            /STORE IN .TRAN
+        DAC     TWIN1           /STORE IN .WAIT
+        XCT*    TRANIN          /FIRST ARG. # OF BLOCK
+        ISZ     TRANIN          /BUMP ARG. POINTER
+        DAC     TINBN
+        XCT*    TRANIN          /SEC. ARG. FIRST ADDRESS
+        ISZ     TRANIN          /BUMP ARG. POINTER
+        DAC     TINFA
+        XCT*    TRANIN          /# OF WORDS 3RD ARG.
+        SPA
+        JMP     .+3
+        CMA                     /NEGATE IF POSITIVE
+        TAD     L1
+        DAC     TINNW
+TIN1    XX                      /.TRAN
+        13
+TINBN   XX                      /BLOCK #
+TINFA   XX                      /FIRST CORE ADDRESS
+TINNW   XX                      /-# OF WORDS
+TWIN1   XX                      /.WAIT
+        12
+        JMP*    TRANIN
+/
+/TRAN OUT TO .DAT -15
+/
+CTEM    0
+TOTFA1  0
+TRANOT  0
+        XCT*    TRANOT          /BLOCK # FIRST ARG.
+        ISZ     TRANOT          /BUMP ARG. POINTER
+        DAC     TOTBN
+        XCT*    TRANOT          /2ND ARG. FIRST CORE ADDRESS
+        ISZ     TRANOT
+        DAC     TOTFA
+        XCT*    TRANOT          /3RD ARG. # OF WORDS
+        ISZ     TRANOT
+        SPA
+        JMP     .+3
+        CMA                     /NEGATE IF POSITIVE
+        TAD     L1
+        DAC     TOTNW
+        LAW     -10             /TRY 8 TIMES
+        DAC     CTEM
+REPEAT  1763                    /.TRAN -15 OUT
+        13
+TOTBN   XX                      /BLOCK #
+TOTFA   XX                      /FIRST CORE ADDRESS
+TOTNW   XX                      /-# OF WORDS
+        763                     /.WAIT -15
+        12
+        LAW     -15
+        JMS     TRANIN          /READ CHECK
+        LAC     TOTBN           /FIRST BLOCK #
+        XCT*    TRANOT          /FIRST CORE ADDRESS ARG.4
+        LAC     TOTNW           /# OF WORDS
+        LAC     TOTFA
+        DAC     TOTFA1
+TOCOM   LAC*    TOTFA1          /CHECK IF WORDS IDENTICAL
+        SAD*    TINFA
+        JMP     CGOOD
+        ISZ     CTEM            /BAD
+        JMP     REPEAT
+        LAC     LSKP            /BAD 10 TIMES
+        DAC     IOSUP
+        JMS     MPRINT
+        .SIXBT  '%BAD SYS DEV%<'
+        JMS     TERMER
+CGOOD   ISZ     TOTFA1
+        ISZ     TINFA
+        ISZ     TINNW
+        JMP     TOCOM
+        JMP*    TRANOT
+/
+/FIND HANDLER IN AC
+/       JMS     FHAN
+/       NOT IN TABLE RETURN
+/       IN TABLE RETURN
+/       HANNO CONTAINS HANDLER #
+/       P1 POINTS TO ENTRY
+/
+HANNO   0
+HANNAM  0
+FHAN    0
+        DAC     HANNAM          /SAVE HANDLER NAME
+        LAC     DEVSBK          /SET UP NHAN
+        TAD     ML1
+        DAC     P1
+        DZM     HANNO
+FHAN1   JMS     NHAN            /GET NEXT HANDLER
+        JMP*    FHAN            /END REACHED - NOT THERE
+        SAD     HANNAM          /IS THIS THE ONE
+        JMP     .+3             /YES
+        ISZ     HANNO           /NO - ITERATE
+        JMP     FHAN1
+        ISZ     FHAN            /BUMP RETURN
+        JMP*    FHAN
+P1      0                       /GET NEXT HANDLER
+NHAN    0                       /GO TO NEXT REG.
+NHAN2   ISZ     P1              /GO TO NEXT REG.
+        LAC     P1
+        SAD     ENDSBK          /END?
+        JMP*    NHAN            /YES
+        LAC*    P1              /BEGINNING OF SKIPS
+        AND     Z77700
+        SNA
+        JMP     NHAN1           /YES
+        LAC*    P1              /NO EXIT
+        ISZ     NHAN
+        JMP*    NHAN
+NHAN1   LAC*    P1              /MUL. BY 3
+        RCL
+        TAD*    P1
+        TAD     P1              /SKIP OVER SKIPS
+        DAC     P1
+        JMP     NHAN2
+/
+/FIND SKIP IN TABLE COR. TO SYMBOL IN ANSWER
+/AND ANSWER +1
+/       JMS     FSKPM
+/       MISSING RETURN
+/       FOUND RETURN (WITH IOT IN AC)
+/
+SKPC    0
+FSKPM   0
+        JMS     INSKP           /SET UP NSKP ROUTINE
+FSKP1   JMS     NSKP            /GET NEXT SKIP
+        JMP*    FSKPM           /END OF TABLE - MISSING
+        LAC*    P1              /DOES IT COMPARE
+        SAD     ANSWER
+        SKP
+        JMP     FSKP1           /NO
+        LAC     P1
+        DAC*    L16
+        LAC*    16
+        SAD     ANSWER+1
+        SKP                     /YES
+        JMP     FSKP1           /NO
+        ISZ     FSKPM           /BUMP EXIT
+        LAC*    16              /PUT IOT IN AC
+        JMP*    FSKPM
+/
+/INITIALIZE NSKP
+/
+INSKP   0
+        LAW     -3
+        TAD     DEVSBK
+        DAC     P1
+        LAW     -1
+        DAC     SKPC
+        JMP*    INSKP
+/
+/       FIND SKIP FROM IOT
+/       JMS FSKPN WITH IOT IN AC
+/       NOT IN TABLE RETURN (WITH IOT IN AC
+/       AND P1 POINTING TO MNEMONIC)
+/
+FSKPN   0
+        DAC     FSKPM
+        JMS     INSKP           /INITIALIZE SKIP SEARCH
+FSKPN1  JMS     NSKP            /FIND NEXT SKIP
+        JMP*    FSKPN           /LAST ENTRY - NOT HERE
+        SAD     FSKPM           /IS ENTRY EQUAL TO IOT
+        SKP                     /YES
+        JMP     FSKPN1          /NO - ITERATE
+        ISZ     FSKPN           /BUMP POINTER
+        JMP*    FSKPN
+/
+/FIND NEXT SKIP IN TABLE
+/       JMS     NSKP
+/       END OF TABLE RETURN
+/       SUCCESSFUL RETURN
+/       (RETURNS WITH IOT IN AC AND P1
+/       POINTING TO ENTRY FOUND)
+/
+NSKP    0
+        LAC     P1              /GO TO NEXT POSSIBLE ENTRY
+        TAD     L3
+        DAC     P1
+NSKP4   ISZ     SKPC            /ARE THERE ANY MORE SKIPS
+                                /FOR THIS DEVICE
+        JMP     NSKP1           /YES
+NSKP3   LAC     P1              /NO; HAVE WE REACHED END OF
+        SAD     ENDSBK          /TABLE
+        JMP*    NSKP            /YES EXIT
+        LAW     17700           /IS THIS ENTRY A HANDLER NAME?
+        AND*    P1
+        SNA
+        JMP     NSKP2           /NO
+        ISZ     P1              /YES; GO PAST
+        JMP     NSKP3           /TRY AGAIN
+NSKP2   LAC*    P1              /GET # OF SKIPS
+        CMA                     /NEGATE AND SUBTRACT 1
+        DAC     SKPC            /STORE COUNTER
+        ISZ     P1              /GO PAST # TO FIRST SKIP ENTRY
+        JMP     NSKP4
+NSKP1   LAC     P1              /FOUND SKIP - GET IOT (3RD WORD)
+        TAD     L1
+        DAC*    L16
+        LAC*    16
+        ISZ     NSKP            /BUMP EXIT
+        JMP*    NSKP
+/SUBROUTINE TO GIVE A CARRIAGE RETURN LINE FEED
+/CNTLP IS ^P ADDRESS
+/
+CRLF    0
+        XCT     IOSUP           /I/O SUPRESSION
+        JMP*    CRLF            /YES; EXIT
+        CAL     775             /NO; .INIT -3
+        1
+CNTLP   XX                      /^P ADDRESS
+        0
+        .WAIT   -3
+        JMP*    CRLF
+/
+/CONSTANTS
+/
+L377    377
+L.DM14  XX                      /.DAT -14
+LCOM23  .SCOM+23                /CONTAINS .DAT
+L.DM10  XX                      /.DAT -10
+L.SCOM  .SCOM
+L.DM15  XX                      /.DAT -15
+LDATBG  XX                      /.DAT -115
+L60000  60000
+LSKP    SKP
+L.SCM2  .SCOM+2
+L120    120
+LPARSZ  -PARSIZ
+L26     26
+LSCOR1  SCORE1
+L7      7
+L60     60
+L77     77
+T00000  100000
+L16200  16200
+L26000  26000
+L26400  26400
+L16600  16600
+L27000  27000
+L36200  36200
+LXCT    400000
+L1000   1000
+U00000  200000
+ML1100  -1100
+LA.P    A.
+LOVLP   OVRLAY
+LNOP    NOP
+L1      1
+Z77700  777700
+ML1     -1
+LDON    .SIXBT  'DON'
+LNON    .SIXBT  'NON'
+Z40000  740000
+LIOT    IOT
+B.P     B.
+L4      4
+ML401   -401
+L400    400
+LCLSF   700001
+LTTA    .SIXBT  'TTA'
+L51     51
+ML50    -50
+C.P     C.
+L10000  10000
+L20000  20000
+L4000   4000
+X76777  576777
+L17777  17777
+L14     14
+L77777  77777
+L70000  70000
+L0END   .SIXBT  '0<'
+Z70000  770000
+LAY     .SIXBT  'A'
+L7777   7777
+Z00000  700000
+Y00000  600000
+ML11    -11
+L70     70
+C.3P    C.3
+L0      0
+L21000  21000
+LDTBEG  .DTBEG
+L.MED   .MED
+L17     17
+ANSWRP  ANSWER
+L100    100
+L200    200
+Z77477  777477
+LDK     .SIXBT  'DK'
+ML1000  -1000
+L11     11
+L15     15
+L40     40
+ML10    -10
+L177    177
+L170    170
+L55     55
+L45     45
+L74     74
+L175    175
+L75     75
+L16     16
+L3      3
+L2      2
+L31     31
+LMTSF   707341                  /MAG TAPE SKIP
+LSPDF   700662                  /339 DISPLAY SKIP
+LLSDF   706501                  /LPA. SKIP
+LS80    .SIXBT  '80@'
+LS120   .SIXBT  '120'
+LS132   .SIXBT  '132'
+L777    777
+L25     25
+L23     23
+L57     57
+L54     54
+ML3     -3
+/
+/POINTERS
+/
+P2      0
+P3      0
+P4      0
+P5      0
+TTT     0
+.DATP   0
+.DATP1  0
+DEVTMP  0
+/BUFFERS
+NUMBER  0                       /INPUT #
+ANSWER  .BLOCK 3                /INPUT SYMBOL
+TYIBUF  .BLOCK 32               /INPUT BUFFER
+TYOBUF  7000
+        0
+        .BLOCK 44               /OUTPUT BUFFER
+/
+/PARAMETER REGISTERS FROM SGNBLK
+/
+SCORE1  .SIXBT  /8/             /CORE SIZE
+SDEV1   .SIXBT  /DT/            /SYSTEM DEVICE
+MAXBK1  1077                    /MAX. SYSTEM BLOCK #
+SCOM4   300000                  /PREVIOUS CONTENTS OF .SCOM+4
+SGNEND  XX                      /SIZE OF SGNBLK
+PARSIZ=SCORE1-.
+/
+/OTHER PARAMETERS
+/
+SCM20   0                       /NEW .SCOM+20 CONTENTS
+NEWSYS  NOP                     /SKP IF NEW SYSTEM BEING GENERATED
+SKPBL1  42                      /SKPBLK BLOCK #
+BEGSBK  XX                      /BEG. OF SGNBLK
+ENDSBK  XX                      /END+1 OF SGNBLK
+DEVSBK  XX                      /BEG. OF DEVICE TABLE
+SGDATP  XX                      /POINTER TO .DAT TABLE
+BUF1    XX                      /BUFFER 1
+SGNBLK  52                      /SGNBLK BLOCK #
+IOBLK   46                      /IOBLK BLOCK #
+/
+/GLOBAL SGEN COMMUNICATION TABLE
+/
+        .BLOCK 12               /PATCH AREA
+SCORE   -1                      /NEW SYSTEM CORE CODE
+XBANK   0                       /SYSTEM BANK BITS
+BANKBT  0                       /NEW BANK BITS
+QAREA   NOP                     /NOP IF NO ^Q AREA ON NEW SYSTEM
+SDEV    .SIXBT  /DT/            /SYSTEM DEVICE
+MAXBOK  1077                    /MAXIMUM SYSTEM BLOCK
+EAE     SKP                     /NOP IF EAE AVAILBALE
+FIRST   XX                      /END DELETE HANDLER TABLE
+MIDDLE  XX                      /END HANDLER TABLE
+LAST    XX                      /END TABLE OF FILES TO BE TRANSFERRED
+SCOM4N  0                       /NEW .SCOM+4
+        .END    START
+
+PIP V13A
+
+>^C
+
+KMS9-15 V5A
+
+$
+Simulation stopped, PC: 00170 (SNA)
+sim> exit
+Goodbye
+Log file closed

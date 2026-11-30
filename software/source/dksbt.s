@@ -153,7 +153,7 @@ NXT,    ISZ HOD
 TRACK,  0               /TEMP
 SECTOR, 0               /TEMP
 L077,   77              /KM-9 CA-1
-LM12,   -12
+LM12,   -11
         0
         0
 L105,   105

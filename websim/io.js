@@ -528,7 +528,7 @@ function io_propagate(cpu, devices) {
 					rb.r_rb_status = rb_set_ef((data_in & ~ RB_STAT_UNUSED) ^ (rb.r_rb_status & RB_STAT_XOR));
 
 					if (getbit(rb.r_rb_status, RB_STAT_BUSY, 1)) {
-						console.log("RB Busy Set! RW: " + getbit(rb.r_rb_status, RB_STAT_RW, 1) + " WC: " + oct18(rb.r_rb_wc) + " PNTR: " + oct18(rb.r_rb_pointer));
+						console.log("RB Busy Set! RW: " + getbit(rb.r_rb_status, RB_STAT_RW, 1) + " WC: " + oct18(rb.r_rb_wc) + " MA: " + oct18(rb.r_rb_addr) + " PNTR: " + (rb.r_rb_pointer * 4).toString(16));
 					}
 				}
 			}
@@ -1338,7 +1338,7 @@ terminal.onkeydown = function(e) {
 			return false;
 			
 		case 13:
-			uart_input(10);
+			uart_input(13);
 			return false;
 
 		case 17:

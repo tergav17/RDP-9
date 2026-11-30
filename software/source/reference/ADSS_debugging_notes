@@ -1,0 +1,41 @@
+SOURCE: 000000
+DEST:   060000
+BEGIN ADDR: 03473
+
+
+JMP I decide happens at 03544
+DESTINATION ADDR: 625030
+
+
+
+ADSS DEBUG:
+
+Startup seqeuence:
+
+    1. Bootloader runs
+    2. KM9PT+1 is called jump to from the bootloader
+    3. Figure out what bank we are in, update .SCOM (100) to reflect that bank
+    4. Call CLEAR, returns at 04752 in MLCORE
+    5. Clear all of the flags, return
+    6. Store bank in BANKBT
+    7. Load EEM and JMP .IOSK into memory location 1 and 2
+    8. Load 000244 (CALER) into memory location 20
+    9. Load JMP CAL9 into memory location 21
+    10. Load JMP .DIAG into memory location 4
+    11. Load .SCOM+4 (201100) AND 400000 into LEVEL4 (6)
+    12. Apply bank to various values and other goodies
+
+    13. Load SKPBLK (042) into DTBLK (017637)
+    14. Load SKPSTR (017025) into DTCA (017640)
+    15. Load -400 into DTWC ()
+
+Idle loop address: 00255
+ERR # Printout wait address: 00444
+IOPS Printout wait address: 00434
+Buggy loop: 05165
+RB wait: 17743
+Bootloader exit point: 017752
+Bootload load execute: 017741
+ADSS entry address #1: 04732
+ADSS entry address #2: 05106
+

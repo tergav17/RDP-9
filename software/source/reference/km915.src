@@ -1,0 +1,6426 @@
+        .TITLE ADVANCED MONITOR - V5A (EDIT #13:10-1-70)
+        .ABS
+/
+/COPYRIGHT 1970, DIGITAL EQUIPMENT CORPORATION, MAYNARD, MASS.
+/
+/KM9/15 CAL HANDLER FOR DISPATCHING TO IOPS
+/ROUTINES. J.J.MURPHY,JR./D.E.LENEY
+/.IOPS FUNCTIONS AT THE HIGHEST (4)
+/SOFTWARE LEVEL IN AN API ENVIRONMENT
+/AND MUST NOT BE CALLED FROM ANY
+/HARDWARE LEVEL.
+/ASSEMBLY PARAMETER ASSIGNMENTS:
+/       PDP9=0 IF MONITOR ASSEMBLY FOR PDP-9 ONLY
+/       DEFAULT=PDP15
+/       PDP9=0 AND PDP15=0 FOR MONITOR TO RUN ON
+/       EITHER 9 OR 15 (BANK MODE TAPE)
+/       .SYSLD=N IF .SYSLD VALUE CHANGES
+/.SCOM=SYSTEM COMMUNICATION TABLE
+        .IFUND  PDP9
+PDP15=0
+        .ENDC
+        .IFDEF  PDP15
+        .IFUND  .SYSLD
+.SYSLD=15400
+        .ENDC
+        .ENDC
+        .IFUND  PDP15
+        .IFUND  .SYSLD
+.SYSLD=16223
+        .ENDC
+        .ENDC
+        .LOC 100
+.SCOM   17636           /(0) 1ST FREE REG. BELOW RESIDENT KM-9 BOOTSTRAP
+        ENDTTY          /(1) 1ST FREE REG ABOVE RESIDENT KM9
+        .SIZE           /(2) LOWEST FREE REG
+        13377           /(3) HIGHEST FREE REG.
+        .IFDEF  PDP15
+        .IFUND  PDP9
+        301020
+        .ENDC
+        .IFDEF  PDP9
+        301120
+        .ENDC
+        .ENDC
+        .IFUND  PDP15
+        000000          /(4) (BIT0) API AVAILABLE
+        .ENDC
+                        /(4) (BIT1) EAE AVAILABLE
+                        /(4) (BIT2) TTY IS 35/37
+                        /(4) (BIT3) NON-RES KM9 IN CORE
+                        /(4) (BIT4) VC38 ON
+                        /(4) (BIT5) 339 SYSTEM LOAD
+                        /(4) (BIT6) 9 CHANNEL MAGTAPE SYSTEM
+                        /(4)(BIT7) PAGE MODE OPERATION
+                        /(4)(BIT8) NO ^QAREA
+                        /(4)(BIT9) PARITY ERR. ON .TRAN,DUMP MODE
+                        /(4)(BIT10) RB09 DISK
+                        /(4)(BIT11) BANK MODE SYSTEM
+                        /(4)(BITS 12,13) LINE PRINTER LINE SIZE
+                        /       00  NO LINE PRINTER
+                        /       01  80 CHARACTERS
+                        /       10  120 CHARACTERS
+                        /       11  132 CHARACTERS
+                        /(4)(BIT14) BACKGROUND/FOREGROUND SYSTEM
+                        /(4)(BITS 15-17) DRUM SIZE FOR RM09
+                        /       000  NO DRUM
+                        /       001  32K DRUM (RM09A)
+                        /       010  65K DRUM (RM09B)
+                        /       011  131K DRUM (RM09C)
+                        /       100  262K  DRUM (RM09D)
+                        /       101  524K DRUM (RM09E)
+        .KM9PT          /(5) SYSTEM PGM START ADDRESS
+        0               /(6) (BIT0) DDT
+                        /(6) (BIT1) GLOAD
+                        /(6) (BIT2) NO SYMBOLS
+                        /(6) (BIT3-17) USER PROGRAM START ADDRESS
+        0               /(7) NUMBER OF HANDLERS
+        0               /(10) ASSOCIATED WITH LINKING LOADER .DAT
+        0               /(11) SLOTS -1,-4,-5
+                        /(7-11) ALSO USED FOR FILE NAME WITH EXECUTE
+        SERR            /(12) API LEVEL 4 - ALSO PUSHDOWN POINTER FOR 339
+        SERR            /(13) API LEVEL 5
+        SERR            /(14) API LEVEL 6
+        SERR            /(15) API LEVEL 7
+REQST2  REQST           /(16) TIPC1 - PC ON KEYBOARD INTERRUPTS
+        0               /(17) TIAC1 - AC ON KEYBOARD INTERRUPTS
+        .IFDEF  PDP15
+        0               /(20)(BIT0) 12K,20K,28K SYSTEM
+                        /(20)(BITS3-17) FIRST FREE CELL IN EXTRA 4K
+        0               /(21)MAGTAPE STATUS REGISTER
+        0               /(22)RESERVED FOR MAGTAPE HANDLER
+        .DAT            /(23)(BITS3-17) POINTER TO .DAT
+        .ENDC
+        .EJECT
+        /.DAT---DEVICE ASSIGNMENT TABLE.
+/0=NONE ASSIGNED
+/.DAT SLOTS -7,-3,-2 ARE PERMANENTLY ASSIGNED
+/AND CONTAIN HANDLER LOCATION
+/OTHER .DAT SLOTS INITIALLY CORRESPOND TO LOADER .IOC TABLE:
+/1=TTA
+/2=PRA
+/3=PRB
+/4=PPA
+/5=PPB
+/6=PPC
+/7=DTA
+/10=DTB
+/11=DTC
+/12=DTD
+/13=DTE
+/14=DTF
+/15=DKA
+/16=DKB
+/17=DKC
+/20=DKD
+/21=DKE
+/22=DKF
+/23=MTA
+/24=MTC
+/25=MTF
+/26=LPA
+/27=CDB
+/30=VPA
+.DATBG  200007          /(-15) OUTPUT (EDIT+UPDATE+SGEN);INPUT(8TRAN)
+        100007          /(-14) INPUT (EDIT+UPDATE+SGEN+DUMP);OUTPUT (8TRAN)
+        6               /(-13) OUTPUT (F4+MACRO)
+        1               /(-12) LISTING (F4+MACRO+UPDATE+DUMP)
+        3               /(-11) INPUT (F4+MACRO)
+        1               /(-10) SYSTEM INPUT (DDT+UPDATE+EDIT+SGEN)
+        13400           /(-7) SYSTEM DEVICE (FOR SYS. LDR.)
+        200010          /(-6) SYSTEM OUTPUT.
+        0               /(-5) LOADER EXTERNAL LIBRARY.
+        200011          /(-4) SYSTEM INPUT.
+        TTA.            /(-3) TELEPRINTER OUTPUT.
+        TTA.            /(-2) KEYBOARD INPUT.
+        11              /(-1) SYSTEM DEVICE (FOR LINK. LDR)
+.DAT    .DAT
+        7               /(1) USER + PIP
+        100007          /(2) USER + PIP
+        200007          /(3) USER + PIP+FOCAL(LIBR IN)
+        1               /(4) USER + PIP
+        2               /(5) USER + PIP+FOCAL(LIBR OUT)
+        4               /(6) USER + PIP
+        100007          /(7) USER + PIP+FOCAL
+        200007          /(10) USER + PIP+FOCAL
+.DATND=.
+/.COMTB --- MONITOR COMMAND TABLE.
+.COMTB  777761          /1'S COMPLEMENT OF SIZE OF TABLE.
+        /FUNCTIONS 1-13 ARE DISPATCHED TO .IODIS
+        .TIMRZ          /14     .TIMER
+        .EXITZ          /15     .EXIT
+        .SETUP          /16     .SETUP
+LEVEL4=6
+.T1=SERR
+.T3=CALER
+.T4=CLEAR
+.IOPS=20
+.MED=3
+RES=707742
+SIX7S=TTSVNS
+.BOOT=17646
+SIXTY=TTY060
+SEVEN=TTERR7
+        .EJECT
+/CAL HANDLER
+CAL9    LAC .IOPS
+        DAC .T3         /CAL+1 ADDRESS.
+        TAD SIX7S
+        DAC .T4
+        DAC .MED                /CAL ADDRESS.
+        LAC CALER+1
+        DAC .IOPS               /RESTORE 20 TO TRAP CAL*
+        LAC* .T3                /LEGAL FUNCTION TEST.
+        AND FIVE7S
+        DAC .T2         /FUNCTION NUMBER.
+        SNA
+        JMP .MED+1              /0 ILLEGAL FUNCTION.
+        TAD .COMTB              /1'S COMP. OF NO. OF LEGAL FUNCTIONS
+        SMA!CLA
+        JMP .MED+1              /ILLEGAL FUNCTION.
+        LAW -13
+        TAD .T2
+        SNA!SPA         /SKIP IF NON-ZERO AND POSITIVE.
+        JMP .IODIS      /I/O FUNCTION
+        TAD JMPCOM
+        DAC .+3
+        LAC* .T4                /CAL ADDRESS
+        ISZ .T3         /FOR .SETUP + .TIMRZ
+.T2     HLT             /MODIFIED.
+        /I/O TYPE FUNCTION.
+.IODIS  LAC* .T4                /DAT SLOT BITS 9-17
+        /CALCULATE ADDRESS OF .DAT SLOT.
+        AND THRE7S
+        DAC .T1
+        AND FOUR00
+        SZA!CLA
+TTY7HT  777000          /NEGATIVE DAT SLOT.
+        XOR .T1
+        TAD .DAT
+        DAC .T1         /ADDRESS OF .DAT SLOT.
+        TAD .DATAD              /ADDRESS OF END OF .DAT TABLE-2'S COMP
+        SMA
+        JMP ERR02               /ILLEGAL DAT SLOT.
+        -.DATBG         /ADDRESS OF BEGINNING OF .DAT TABLE -2'S COMP (LAW)
+        TAD .T1
+        SPA
+        JMP ERR02               /ILLEGAL DAT SLOT.
+        LAC* .T1
+        AND FIVE7S      /ADDRESS OF I/O HANDLER-1
+        TAD .DATAD              /2'S COMP OF .DATND
+        SPA
+        JMP ERR02               /DEVICE NOT ASSIGNED TO SLOT
+        LAC* .T1
+        DAC .T1
+        AND SEVEN0      /UNIT
+        XOR .T2         /FUNCTION.
+        DAC* .T3                /DEPOSIT IN CAL+1
+        LAC .T4         /CAL ADDRESS IN AC
+        JMP* .T1                /GO TO DEVICE HANDLER
+ERR02   LAW 2
+        JMP .MED+1
+CALER   0               /CAL* ERROR ROUTINE
+        LAC CALER
+        TAD SIX7S
+        DAC .MED
+        LAW 1           /CAL* ILLEGAL
+        JMP .MED+1
+        .IFUND  PDP15
+.GET    HLT             /FOR GET HALT COMMAND
+JMP.T1  CAF
+        .ENDC
+        .IFDEF  PDP15
+.GET    HLT!SKP
+JMP.T1  NOP
+        CAF
+        .ENDC
+.REST=.
+        .IFUND  PDP9
+BANKSV=2
+LIOSK=1
+        .ENDC
+        .IFDEF  PDP9
+BANKSV=5
+LIOSK=2
+        .ENDC
+        .IFDEF  PDP15
+        LAC     .LDIAG          /RESOTRE CELL 4 TO JMP .DIAG
+        DAC     .MED+1          /AFTER GET
+        LAC     .SCOM+4 /GET PAGE/BANK BIT
+        AND     .L2000          /BIT 7
+        SNA!CLA         /PAGE
+        XOR     TTEXMD          /BANK (200000)
+        XOR     0
+        AND     TTEXMD          /(200000
+        XOR     0               /BANK/PAGE BIT
+        DAC     0
+        .ENDC
+        LAC LEVEL4              /FOR NORMAL GET AND GET RESTART COMMANDS
+        ISA             /API ON
+KM9ION  ION             /PIC ON
+        .IFDEF  PDP15
+        RES
+        .ENDC
+/RESTORE LINK,BANK/PAGE,PTCT.
+        JMP* 0          /DISPATCH TO START
+/
+/ ERROR ROUTINES
+/
+NEMERR  LAC 0           /NON-EXISTENT MEMORY REFERENCE
+        ISZ ERISZ
+        JMP SERR+2
+MPVERR  ISZ ERISZ               /MEMORY PROTECT VIOLATION
+        JMP NEMERR
+MPEERR  JMP .+3         /MEMORY PARITY ERROR
+        LAC .-1
+        ISZ MPVERR+1
+        ISZ ERISZ
+        JMP MPVERR
+PFERR   JMP .+3         /POWER FAIL ROUTINE NOT .SETUP
+        LAC .-1
+        ISZ MPVERR+1
+        ISZ ERISZ
+        JMP MPEERR+3
+        .EJECT
+/SOFTWARE API ERROR---CHANNEL REGS. T.V.'S (112-115) NOT SETUP BY USER.
+SERR    0
+        705512          /READ API STATUS
+        DAC .MED
+ERISZ   LAW 30          /MODIFIED BY OTHER ERROR ROUTINES
+/ERROR DIAGNOSTIC ROUTINE
+/ENTERED FROM .MED
+.DIAG   DZM TTIOSW              /CLEAR OUT TTY I/O
+        ISZ IONF
+        JMP .-2         /DELAY 110 MS FOR TTY
+        SAD FOUR
+        JMP DEVNRD+1    /DEVICE NOT READY
+        DAC .T3         /SAVE ERROR CODE
+        JMS IOPSOT              /OUTPUT INITIAL PART OF MESSAGE
+        RAR
+        RTR
+        JMS SINGCH              /OUTPUT 1ST ERROR DIGIT
+        JMS SINGCH              /OUTPUT 2ND ERROR DIGIT
+        LAW -6
+        DAC IOPSOT
+        JMS OUTPUT
+        LAW 40          /SPACE
+        LAC .MED                /ERROR REGISTER
+DIGLOP  RCL
+        RTL
+        DAC .T3         /SAVE FOR NEXT DIGIT
+        RAL
+        JMS SINGCH              /6 TIMES
+        ISZ IOPSOT              /CONTAINS 6 DIGIT COUNT
+        JMP DIGLOP
+EXITLT  JMP     .SETR           /MODIFIED BY HALT + QDUMP + DDT+BATCH
+                                /DDT DEPENDS ON EXITLT BEING AT .EXITZ-1
+/.EXIT
+.EXITZ  JMS CLEAR               /.TIMER MIGHT BE GOING
+        LAC BOOTAD
+        DAC .MED
+        JMP*    BOOTAD          /TO .KM9PT
+        .EJECT
+/
+/CONTINUATION OF .DIAG
+KRB=700312
+KSF=700301
+TLS=700406
+DEVNRD  JMS CLEAR               /ENTRY FROM BOOTSTRAP
+        IORS            /NORMAL ENTRY
+        SMA!CLA
+        LAW 17740               /BUILD IOF
+        TAD KM9ION              /BUILD ION
+        DAC IONF                /SAVE FOR EXIT AND DELAY
+BAD04   JMS IOPSOT              /.IOPS
+        LAW 4
+        JMS SINGCH
+BCHOUT  KSF
+        JMP .-1
+        KRB                     /GET ^CHAR
+ECHQ    AND TTY177
+        DAC IOPSOT
+        XOR TTL100      /MAKE ASCII
+        DAC OUTCH
+        JMS OUTPUT
+        LAW 136
+OUTCH   XX
+        LAW 15          /RETURN
+        LAW 12          /LINE FEED
+        LAC IOPSOT
+        SAD TTCTLP      /^P
+        JMP CTLP04
+        SAD TT7TEN      /^Q
+        JMP KM9SAV
+        SAD     THREE           /^C
+        JMP .EXITZ
+        SAD TTCTLR      /^R
+        SKP
+        JMP BAD04
+        LAC LEVEL4
+        ISA
+IONF    600000
+        JMP* .MED               /NOTE TTI AND TTO FLAGS LEFT ON
+CTLP04  LAC TTUSRR
+.STOR0  DAC 0
+        .IFDEF  PDP15
+        JMP     JMP.T1+1
+        .ENDC
+JMP.TL  JMP JMP.T1
+.SETR   LAC     .LREST          /SET UP LOOP TO AWAIT CNTRL CHAR.
+        JMP     .STOR0
+.LREST  .REST                   /RESTART WITHOUT CAF EXECUTION
+        .EJECT
+/
+/TYPES OUT CHARACTER
+/CALLING SEQUENCE:
+/       JMS OUTPUT
+/       LAW A
+/       LAW B
+/       .ETC
+/       (RETURN) MUST HAVE BIT 0=0
+OUTPUT  0               /USED AS CHAR CT
+        LAC* OUTPUT     /GET CHAR
+        SMA
+        JMP* OUTPUT     /NOT REALLY CHAR
+        ISZ OUTPUT              /NEXT CHAR POSITIONED
+        TLS             /TYPE CHAR
+        TSF                     /WAIT FOR FLAG
+        JMP     .-1             /TSF!TCF ILLEGAL
+        TCF                     /CLEAR FLAG
+        JMP OUTPUT+1    /TRY NEXT
+SINGCH  0
+        AND SEVEN               /GET OCTAL DIGIT
+        XOR SIXTY               /MAKE ASCII, BIT 0 = 1
+        TLS
+        TSF
+        JMP     .-1
+        TCF
+        LAC .T3         /FOR NEXT DIGIT
+        JMP* SINGCH
+/
+IOPSOT  0               /PRINT OUT .IOPS
+        IOF             /PIC OFF
+        ISA+10          /API OFF
+        JMS OUTPUT
+        .IFDEF  K16
+        LAW     12
+        .ENDC
+        LAW 111         /I
+        LAW 117         /O
+        LAW 120         /P
+        LAW 123         /S
+        LAC .T3         /GET ERROR CODE - STOPPER FOR OUTPUT
+        JMP* IOPSOT
+        .EJECT
+/ERROR CODES AND MEANING
+/       0       ILLEGAL FUNCTION CAL
+/       1       CAL*
+/       2       ILLEGAL .DAT SLOT OR NO DEVICE
+/       3       ILLEGAL INTERRUPT
+/       4       DEVICE NOT READY - CONTINUE
+/       5       ILLEGAL .SETUP CALL
+/       6       ILLEGAL FUNCTION FOR HANDLER
+/       7       ILLEGAL DATA MODE
+/       10      FILE STILL ACTIVE
+/       11      SEEK/ENTER NOT EXECUTED
+/       12      IRRECOVERABLE DEC TAPE ERROR
+/       13      FILE NOT FOUND
+/       14      DIRECTORY FULL
+/       15      DEC TAPE FULL
+/       16      OUTPUT BUFFER OVERFLOW
+/       17      EXCESSIVE # OF FILES REFERENCED
+/       20      DISK FAILURE
+/       21      ILLEGAL DISK ADDRESS
+/       22      TWO OUTPUT FILES ON ONE UNIT
+/       23      ILLEGAL WORD PAIR COUNT
+/       24      339 PUSH-DOWN LIST NOT RESERVED
+/       25      ILLEGAL DRUM SECTOR
+/       26      ILLEGAL DRUM UNIT
+/       27      ILLEGAL DISK UNIT
+/       30      API SOFTWARE LEVEL ERROR
+/       31      NONEXISTENT MEMORY
+/       32      MEMORY PROTECT VIOLATION
+/       33      MEMORY PARITY ERROR
+/       34      POWER FAIL NOT SETUP
+/       35      ILLEGAL DRUM SIZE
+/       37      LINE OVERFLOW
+/       40      HEADER LABEL ERROR
+/       41      DIRECTORY FORMAT ERROR
+/       42      ACCESSIBILITY MAP OVERFLOW
+/       43      DIRECTORY RECORDING ERROR
+/       44      LOGICAL EOT FOUND
+/       45      LONG INPUT RECORD
+/       46      ATTEMPT TO DELETE SYSTEM FILE
+/       47      ILLEGAL HORIZONTAL TAB
+/       61      PARITY ERROR IN DIRECTORY OR FILE BIT MAP BLOCK
+        .EJECT
+/
+/.SETUP
+        /J.J. MURPHY, JR. 
+        /KM9 ROUTINE USED BY ALL IOPS DEVICE
+        /HANDLERS TO SET UP SKIP CHAIN JMP'S
+        /OR API CHANNEL REGISTERS (40-77)
+        /        CALLING SEQUENCE:
+/CAL+API CHAN. REGISTER(BITS 9-17),0 INDICATES NON API DEVICE.
+        /16
+        /       SKP IOT
+        /       DEVINT
+        /       (RETURN)
+        /       WHERE DEVINT IS DEFINED SOMEWHERE
+        /       IN THE CALLING PROGRAM:
+SETCAL=.T3      /ADDR. OF CAL AND ARGUMENT POINTER
+SETUP3=.T4              /ADDRESS OF SKIP CHAIN JMP.
+SETUP5=.T1              /ADDRESS OF API CHANNEL REGISTER (40-77) OR 0.
+.SETUP  DAC SETUP5              /15-BIT API CHAN. REG. ADR. OR 0.
+        SZA!CLA                 /IS IT API DEVICE?
+        705512                  /READ API STATUS
+        RAL                     /PUT IN LINK
+        LAC LIOSK               /(JMP .IOSK
+        DAC SETUP3              /START OF SKIP CHAIN.
+NXTIOT  LAC* SETUP3     /SHOULD BE SKP IOT.
+        ISZ SETUP3      /POINTS TO JMP OR SKP
+        SAD* SETCAL
+        JMP FNDIOT      /FOUND SKP IOT.
+        ISZ SETUP3      /POINTS TO NEXT SKP IOT.
+        ISZ SETUP3
+        SAD* ERRLOC     /FOUND END OF SKIP CHAIN
+SKIPLT  SKP
+        JMP NXTIOT      /TRY AGAIN.
+SETER5  LAW 5           /ILLEGAL .SETUP CALL. SKP IOT NOT IN CHAIN
+        JMP .MED+1
+FNDIOT  ISZ SETCAL      /POINTS TO DEVINT
+        LAC* SETUP3             /SKIP CHAIN JMP
+        SAD SKIPLT
+        ISZ SETUP3      /IF SKP - NOT REVERSE SKIP IOT
+        LAC* SETUP3
+        AND ADDSZE
+        DAC .T2
+        XOR JMSI                /JMS*
+        DAC* SETUP5     /INTO API REG OR 0
+        XOR L140S       /DAC*
+        SZL             /API DEV AND API ON
+        DAC* SETUP3     /DAC* AS NOP IN SKIP CHAIN
+        LAC* SETCAL     /GET TV
+        DAC* .T2                /INT TRANSFER VECTOR
+        ISZ SETCAL
+        JMP* SETCAL             /NORMAL EXIT
+        .EJECT
+/.TIMRZ, PROVIDE ACCESS TO INTERVAL TIMER CLOCK.
+CLOF=700004
+CLON=700044
+.TIMRZ  LAC* .T3                /GET RETURN ADDRESS.
+        AND FIVE7S      /CLEAR OUT LEFTMOST THREE BITS.
+        DAC CLKRTN      /SAVE.
+        ISZ .T3         /BUMP TO TIME INTERVAL DESIRED.
+        LAC* .T3                /GET INTERVAL
+        DAC 7           /INITIALIZE CLOCK.
+        ISZ .T3         /BUMP TO RETURN
+        CLON            /ENABLE CLOCK
+        DBR             /RELEASE LEVEL 4
+        XCT .+1
+        JMP* .T3                /RETURN TO CALLER
+/SECTION TO SERVICE CLOCK INTERRUPT.
+CLKPIC  DAC CLKACS              /PI ENTRY SAVE AC.
+        LAC 0           /GET RESTORE ADDRESS
+        CLOF            /DISABLE CLOCK
+        ION             /ENABLE PIC
+        JMP CLKST               /SERVICE AS USUAL
+CLKAPI  0
+        DAC CLKACS      /API ENTRY SAVE AC.
+CLKTV   LAC CLKAPI      /GET API RESTORE ADDRESS. - T.V. FOR API
+        CLOF            /DISABLE CLOCK
+CLKST   DAC* CLKRTN     /GIVE TO CALLER.
+        AND SEVEN0      /SAVE LEFT THREE BITS.
+        XOR CLKRTN      /INSERT RETURN ADDRESS
+        DAC CLKAPI      /SET TO RESTORE STATUS ON EXIT.
+        ISZ CLKAPI      /BUMP TO USER ENTRY.
+        LAC CLKACS      /RESTORE AC.
+        DBR
+        XCT .+1
+        JMP* CLKAPI     /GO TO USER.
+CLKRTN  CLKERR-1
+CLKACS  0
+CLKERR  LAC     .LCLOK
+        ISZ     ERRLOC
+        JMP*    ERRLOC
+        .EJECT
+/SAVE CORE ROUTINE
+MANSAV  LAC TT7TEN              /MANUAL DUMP
+        JMP ECHQ                        /ECHO ^Q
+KM9SAV  JMS CLEAR               /^Q ENTRY
+        KSF
+        JMP .-1
+        KRB
+        RTR
+        RTR
+        AND SEVEN0              /POSITION IT FOR BOOTSTRAP
+        .IFDEF  PDP15
+        SZA
+        JMP     KM9SA1
+        LAC     .SCOM+4
+        AND     SL1000
+        SZA
+        JMP     MANSAV
+        .ENDC
+KM9SA1  XOR UNITNO
+        DAC* .DTSRC     /SET UP BOOTSTRAP FOR RIGHT UNIT
+        LAC BLKSAV
+        DAC* .DTBLK     /SET BLOCK# TO SAVE AREA
+        LAC KM9LIT              /WHOLE NON-RESIDENT
+        DAC* .DTCA              /PORTION OF CORE
+        .IFDEF  PDP15
+/CHECK FOR 12K IF PDP15
+        LAC     .SCOM+20
+        SPA!CLA
+        LAC     M10000          /(-4K
+        TAD     KM9SZE
+        .ENDC
+        .IFUND  PDP15
+        LAC KM9SZE
+        .ENDC
+        DAC* .DTWC
+        LAC .COMTB+2    /RETURN TO .BOOT
+        DAC 0
+        LAC JMP.TL              /PUT ADDRESS OF JMP* 0
+        DAC .SCOM+5     /ROUTINE INTO .SCOM+5
+        LAC .DTOUT
+        DAC .MED                /IF ERROR
+        JMP* .DTOUT             /SAVE CORE
+/INITIALIZATION SUBROUTINE
+CLEAR   0               /CLEAR EVERYTHING
+        CLOF
+        CAF
+        IOF
+        .IFDEF  PDP15
+EBA=707764              /ON PDP9 EBA TURNS OFF EXTEND MODE
+        EBA
+        .ENDC
+        .IFDEF  PDP9
+EEM=707702
+        EEM
+        .ENDC
+        JMP* CLEAR
+        .EJECT
+/RESIDENT MONITOR CONSTANTS
+FIVE7S  77777
+FOUR    4
+JMPCOM  JMP* .COMTB
+THRE7S  777
+SEVEN0  700000
+TWO     2
+ONE     1
+THREE   3
+FOUR00  400
+BLKSAV  101             /SAVE AREA START BLOCK
+FOUR14  140
+BOOTAD  .BOOT
+        .IFUND  PDP15
+KM9LIT  5
+        .ENDC
+L140S   140000
+JMSI    JMS*
+        .IFUND PDP15
+KM9SZE  0
+        .ENDC
+UNITNO  021000          /FOR BOOTSTRAP I/O
+.DTBLK  17637           /BOOTSTRAP COMMUNICATIONS
+.DTCA   17640           /REGISTERS
+.DTWC   17641
+.DTSRC  17644
+.DTOUT  17665
+ADDSZE  17777
+.LCLOK  402000          /FOR CLOCK ILLEGAL INTERRUPTS
+        .IFDEF  PDP15
+.LDIAG  JMP     .DIAG
+.L2000  2000            /PAGE BIT FOR .SCOM4,BIT 8
+M10000  -10000          /EXTRA 4K
+KMLIT=4
+KM9LIT  KMLIT
+KM9SZE  17776-KMLIT
+SL1000  1000
+        .ENDC
+        .EJECT
+        .TITLE TTA.
+/TELETYPE HANDLER  7-17-68
+/PETE WILSON / J.J. MURPHY, JR / D. LENEY
+TTY140=FOUR14
+TTY400=FOUR00
+TIPC1=.SCOM+16  /TEMPORARY STORAGE OF PC AND AC
+TIAC1=.SCOM+17  /IN CASE OF UNWANTED KEYBOARD INT.
+TTY001=ONE
+KSF=700301
+KRB=700312
+TSF=700401
+TCF=700402
+TLS=700406
+TTIOSW  0       /TTY I/O UNDERWAY - NON 0 IF UNDERWAY
+TTA.    DAC TTYCAL      /SAVE CAL ADDRESS
+        DAC TTCALT
+        ISZ TTCALT              /POINTS TO FUNCTION
+        LAC TTIOSW              /PICK UP IO UNDERWAY INDICATOR.
+        SZA!CLL         /CONTINUE IF IO IS FINISHED.
+        JMP TTLOPT              /OTHERWISE RETURN TO CAL.
+        LAC TTYCAL
+        DAC TTYPTR      /ADDRESS OF CURRENT ARGUMENT.
+        ISZ TTYPTR      /BUMP POINTER TO FUNCTION WANTED.
+        LAC* TTYPTR     /GET ACTION-REQUESTED DESIGNATOR.
+        ISZ TTYPTR              /BUMP POINTER TO NEXT ARGUMENT (IF ANY).
+        ADD TTDTPR      /ADD TABLE BASE ADDRESS.
+        DAC .+1         /GIVE TO DISPATCHER.
+TTRTPT  XX              /DISPATCH ON FUNCTION CODE.
+/TABLE OF FUNCTIONS.
+TTDTPR  JMP TTDTBL-1
+TTDTBL  JMP TTINIT      /.INIT ---1
+TTMSK9  777377          /.DLETE,.RENAM,.FSTAT---2(LAW)
+.DATAD  -.DATND         /.SEEK----3 (LAW)
+        ISZ TTYPTR      /.ENTER ---4
+        JMP TTWAIT      /.CLEAR ---5
+        JMP TTCLOS      /.CLOSE ---6
+TTWTAD  JMP TTWAIT      /.MTAPE ---7
+        JMP TTREAD      /.READ ---10
+        JMP TTWRIT      /.WRITE ---11
+        JMP TTWAIX      /.WAIT ----12
+/ERROR RETURNS.
+TTERR6  LAW 6           /ILLEGAL FUNCTION. .TRAN --13
+        JMP .MED+1
+TTERR7  LAW 7           /ILLEGAL DATA MODE.
+        JMP .MED+1
+/
+TTWATR  LAW 1000
+        AND* TTYCAL
+        SNA
+        JMP TTLOOP      /NOT .WAITR
+        LAC TTYCAL
+        AND SEVEN0      /SAVE L,EM,MP
+        DAC TTYCAL
+        ISZ TTCALT      /POINTS TO BUSY RETURN
+        LAC* TTCALT
+        AND FIVE7S      /15 BITS ONLY
+        XOR TTYCAL      /FOR DBR
+        DAC TTYCAL
+        JMP TTLOOP
+TTWAIX  LAW 1000
+        AND* TTYCAL
+        SZA
+        ISZ TTYPTR
+        JMP TTWAIT
+/INITIALIZE TELETYPE.
+TTINIT  LAC* TTYPTR     /GET CALLER'S CONTROL ENTRY.
+        RAL             /FIND 2-BIT PREFIX.
+        RTL
+        AND THREE       /TAKE ONLY BITS 0, 1.
+        ADD TTRPTR      /ADD ENTRY TABLE ORIGIN.
+        DAC TTRTPT      /SAVE IN POINTER.
+        LAC* TTYPTR     /GET ENTRY AGAIN.
+        DAC* TTRTPT     /INSERT IN TABLE.
+        ISZ TTYPTR      /BUMP TO BUFFER SIZE.
+        LAC TTBFSZ      /GET STANDARD LENGTH.---34 (DECIMAL)
+        DAC* TTYPTR     /GIVE TO CALLER.
+        ISZ TTYPTR              /BUMP TO RETURN.
+        JMP TTINS1      /GO OUTPUT C.R./L.F.
+TTCLOS  LAC TTCFLG      /SWITCH FLAG.
+        CMA
+        DAC TTCFLG
+        SMA             /IS THIS 2ND ENTRANCE.
+        JMP TTWAIT      /YES. ---EXIT AFTER .CLOSE
+        LAC TTYCAL      /SIT ON .CLOSE.
+        DAC TTYPTR
+TTINS1=.
+        .IFDEF  K16
+        DZM     TTOSW1
+        .ENDC
+TTCRLF  DAC TTIOSW      /I/O UNDERWAY
+TTOCRT  LAW 15          /PRINT THIS CARRIAGE RETURN.
+        JMS TTOSVC              /..
+TTLFO   LAW 212         /LF
+        JMS TTOSVC
+TTLNFN  DZM TTIOSW
+        JMP TTDSMS+2
+TTLOPT  LAC* TTCALT
+        AND FIVE7S
+        SAD TTY012      /IS IT A WAIT
+        JMP TTWATR      /YES TEST FOR .WAITR
+TTLOOP  DBR             /EXIT IF I/O UNDERWAY.
+        XCT .+1
+        JMP* TTYCAL
+TTCFLG=.                        /POSITIVE IF 1ST ENTRANCE ON .CLOSE
+TTBFSZ  000042          /STANDARD BUFFER SIZE.
+/
+        .EJECT
+/TABLE OF MAIN PROGRAM RETURNS ON CONTROL P, C, AND T ENCOUNTERED.
+TTRPTR  TTUSRR          /TOP OF TABLE.
+TTUSRR  JMP TTIGNR              /CONTROL P DISPATCHER.---USER.
+TTKM9R  JMP TTIGNR              /CONTROL C DISPATCHER.---KM9.
+TTDDTR  JMP TTIGNR              /CONTROL T DISPATCHER.---DDT.
+TTEMP1  NOP             /ALLOW FOR POSSIBLE PREFIX 3.
+SCOM6   0               /^S
+        KM9SAV          /^Q
+/TTWRIT, TTREAD.
+TTWRIT=.
+TTSVNS  LAW 17777               /SET UP INITIAL 5-CHARACTER COUNTER.
+        JMS TTYSET              /GO SET UP MODE AND LINE BUF ADDRESS.
+        LAC TTOGTA      /IGNORE INITIAL LINE FEED CHARACTER
+        DAC TTLFSW      /IN IOPS ASCII LINE.
+        .IFUND  K16
+        LAC TTNRMI              /SET UP INITIAL WRITE INTERRUPT SERVICER
+        DAC TTOSVC      /..
+        .ENDC
+        ISZ TTYPTR      /BUMP TO RETURN.
+        LAC* TTLBH      /EXTRACT WORD PAIR COUNT FROM LBH.
+        AND TTY3HT              /(377000
+        TAD TTY7HT              /(777000 SUBTRACT 1 FOR HEADER
+        SNA!SPA         /SKIP IF NON 0 AND +
+TTCRT   JMP TTOCRT              /ELSE WORD COUNT ERROR.  OUTPUT C.R./L.F.
+        DAC TTWDCT              /WD. PAIR COUNT-HEADER.
+TTOGTA  JMP TTOGTC      /GO GET FIRST CHARACTER.
+TTREAD  LAW 17773               /SET INITIAL 5-CHARACTER COUNTER.
+        JMS TTYSET              /GO SET UP MODE AND INPUT ADDRESS.
+        LAC TWO         /ADJUST WORD COUNT IN CAL SEQUENCE
+        TAD* TTYPTR     /FOR HEADER PAIR.
+        ISZ TTYPTR
+        SMA
+        JMP TTLNFN              /ILLEGAL WORD COUNT---IGNORE REQUEST.
+        DAC TTWDCT      /PUT SOMETHING IN WORD COUNT REGISTER.
+        .IFDEF  K16
+        JMS     TTLFRT
+        .ENDC
+        IOF             /INSURE EXIT PRIOR TO ACCEPTANCE OF KEYBOARD INPUT
+        DZM TTINSW      /ACCEPT SOME INPUT.
+        JMP TTWAIT-1    /RETURN TO CALLER.
+/
+        .EJECT
+/SOME SUBROUTINES.
+/SUBROUTINE TO INITIALIZE POINTERS, INDICATORS AND
+/COUNTERS, FOR .READ'S AND .WRITE'S.
+TTYSET  0
+        DAC TG5CHR
+        LAW 2000                /CHECK ALPHA
+        AND* TTYCAL             /BIT IN CAL INST.
+        SNA
+        JMP TTERR7      /ILLEGAL DATA MODE.
+        LAC* TTYCAL
+        AND TTY1TH      /(1000
+        SZA!CLA
+        LAC TTY001      /IMAGE ALPHA.
+        TAD TWO         /IOPS ASCII.
+        TAD TTY1TH      /WD. PAIR OF 1 FOR HDR
+        DAC TTIVAL      /L.B. HDR. ACCUMULATOR.
+        LAC* TTYPTR
+        DAC TTLBH       /ADDRESS OF LINE BUFFER HEADER.
+        ADD TWO
+        DAC TTADR       /ADDRESS OF FIRST DATA WORD.
+        LAW -10         /SET UP 8-CHAR BLOCK COUNT.
+        DAC TTOBLK      /FOR TABS.
+        DAC TTIOSW      /INDICATE IO IS UNDERWAY.
+        ISZ TTYPTR      /BUMP POINTER FOR READ OR WRITE.
+        JMP* TTYSET     /RETURN TO CALLER.
+/
+/SUBROUTINE TABOUT, PRINT SPACES ON IN-OUT TAB ENCOUNTERED.
+TABOUT  0
+        LAW 40          /GET A SPACE.
+        JMS TTOSVC              /GO PRINT IT
+        LAW -10         /ENTRY FROM PRINTING, GET COUNT WANTED.
+        SAD TTOBLK      /HAVE WE REACHED IT.Q
+        JMP* TABOUT     /YES, RETURN TO CALLER.
+        JMP TABOUT+1    /NO, GO FOR MORE.
+/
+        .EJECT
+/SUBROUTINE TTICLS, GENERATE HEADER PAIR FOR INPUT LINE.
+TTICLS  0
+        LAC TTIVAL              /IN CASE ODD # OF WORDS
+        TAD TTY400              /ROUND UPWARD.
+        AND TTMSK9              /INSERT IN WD. 0 OF
+        DAC* TTLBH              /USER'S LINE BUFFER.
+        JMP* TTICLS
+/
+/SUBROUTINE TTROT7, ROTATE IOPS WORD PAIR 7 LEFT OR RIGHT.
+TTROT7  0
+        LAW 17771               /SET UP 7-BIT COUNTER.
+        DAC TP7BTS      /..
+TT7RO   LAC TTRWD3      /ENTER ROTATE.
+        XCT* TTROT7
+        DAC TTRWD3
+        LAC TTRWD2
+        XCT* TTROT7
+        DAC TTRWD2
+        LAC TTRWD1
+        XCT* TTROT7
+        DAC TTRWD1
+        ISZ TP7BTS      /FINISHED WITH 7 TIMES THROUGH.Q
+        JMP TT7RO               /NO, GO GET SOME MORE.
+        ISZ TTROT7      /YES, BUMP TO RETURN.
+        JMP* TTROT7     /RETURN TO CALLER.
+/
+TTOTAB=.
+TT35N2  XX              /TAB OUTPUT PROCESSING
+                        /JMS TABOUT IF 33
+                        /JMS TTOSVC IF 35/37
+        LAW -2
+JMPDLY  DAC DELAY
+        CLA
+        JMS TTOSVC              /TYPE NULLS AS DELAY
+        ISZ DELAY               /ANY MORE
+        JMP .-3         /YES
+        .IFUND  K16
+        LAC TTNRMI              /NO - RESET INTERRUPT PROCESSOR
+        DAC TTOSVC
+        .ENDC
+        JMP TTOGTC              /GET NEXT CHAR
+FORM    JMS TTOSVC
+        LAW -12         /DELAY FOR VT OR FF
+        JMP JMPDLY
+        .EJECT
+/SUBROUTINE TPUTCH, INSERT TYPED CHARACTER (IN TTCHR) IN LINE BUFFER.
+TPUTCH  0
+        LAC TTIVAL              /BIT 17: 1 IF IMAGE, 0 IF IOPS ASCII.
+        RAR
+        LAC TTCHR
+        SNL
+        JMP TPASCI      /DEPOSIT IOPS ASCII CHAR
+        JMS TTDPOS              /DEPOSIT IMAGE ALPHA CHAR
+        JMP TTIRTN              /MORE TO DO.
+TPASCI  RTR             /ADD IOPS ASCII CHAR.
+        RTR             /TO CURRENT WORD
+        RTR             /PAIR.
+        RTR
+        DAC TTRWD3
+        JMS TTROT7
+        RAL
+        ISZ TG5CHR
+        JMP* TPUTCH
+        LAC TTRWD2      /WORD PAIR IS FULL.
+        RAL!CLL /SHIFT PAIR LEFT 1 BIT
+        DAC TTRWD2      /THEN ENTER IT IN
+        LAC TTRWD1      /USER'S LINE BUFFER.
+        RAL
+        JMS TTDPOS
+        LAC TTRWD2
+        JMS TTDPOS
+TTPST5  LAW 17773               /RESET 5/7 COUNTER FOR NEXT PAIR.
+        DAC TG5CHR
+        JMP* TPUTCH
+TTDPOS  0               /DEPOSIT ONE WORD INTO USER'S LINE BUFFER
+        DAC* TTADR
+        ISZ TTADR
+        LAC TTIVAL              /UPDATE WORD 0 ACCUMULATOR BY 1/2 PAIR.
+        TAD TTY400
+        DAC TTIVAL
+        ISZ TTWDCT
+        JMP* TTDPOS
+        LAC TTCHR               /WD. CNT. EXHAUSTED
+        SAD TTY015
+        JMP TTICRT              /C.R. ECHO L.F.
+        LAC TTIVAL
+        RAR
+        SNL!RAL
+        XOR TTY060              /BUFFER OVERFLOW. INDICATION IF IOPS ASCII.
+        DAC TTIVAL
+        SKP
+        JMS TTFILL              /PAD IOPS ASCII WORD PAIR.
+TTIALT  JMS TTICLS              /GENERATE HEADER PAIR.
+        JMP TTLNFN
+/
+        .EJECT
+/TELETYPE INPUT SERVICE - INTERRUPT SECTION
+TIINT   DAC TIAC1               /SAVE AC TEMPORARILY
+TTEXMD  LAC 0
+        DAC TIPC1               /SAVE PC TEMPORARILY
+        .IFDEF  PDP15
+        AND     SEVEN0          /(700000
+        DAC     BANKSV
+        .ENDC
+        KRB             /GET THE CHARACTER TYPED
+        AND TTY177              /TAKE ONLY 7 BITS
+        DAC TTCHR               /SAVE IT TEMPORARILY
+        SAD THREE               /CONTROL C
+        LAW 1
+        SAD TTCTLP              /CONTROL P
+        LAW 0
+        SAD TTCTLT              /CONTROL T
+        LAW 2
+        SAD TTCTLS              /CONTROL S
+        LAW 4
+        SAD TT7TEN              /CONTROL Q
+        LAW 5
+        SPA
+        JMP TTECHO
+        LAC TTINSW      /DETERMINE WHETHER OR NOT INPUT WAS
+        SZA!CMA         /EXPECTED FROM THE KEYBOARD.
+        JMP TTCTRL              /INPUT WAS NOT EXPECTED IF NON-ZERO.
+                                /DON'T ACCEPT ANOTHER INTERRUPT
+        DAC TTINSW              /UNTIL FINISHED WITH THIS CHARACTER.
+        LAC TIAC1       /GET AC AGAIN.
+        DAC TIAC        /PUT IT IN THE USUAL PLACE.
+        LAC TIPC1               /GET LOCATION 0.
+        DAC TTYPTR      /SAVE THAT TOO.
+        ION
+        LAC TTCHR       /GET CHARACTER.
+/MAP STRANGE ALT MODE CHARACTERS TO MODEL 33 ALT MODE (175).
+        SAD TTY176
+        LAC TTY175      /ALTMODE
+        SAD TTY033
+        LAC TTY175
+        DAC TTCHR       /SAVE FOR LATER.
+        SAD FOUR                        /^D  ENDFILE
+        JMP TTDCLS
+/PUT CHARACTER IN LINE BUFFER AND CHECK FOR COMPLETION.
+        JMS TPUTCH
+/
+        .EJECT
+/CHECK FOR SPECIAL CHARACTER. (IOPS ASCII MODE) RETURN IF NON-SPECIAL.
+        LAC TTCHR
+        SAD TTY015      /INPUT CHARACTER IS CARRIAGE RETURN.
+        JMP TTICRT-1    /LINE TERMINATOR, VARIETY 1.
+        SAD TTY175      /ALT MODE.
+        JMP TTIALT-1    /LINE TERMINATOR, VARIETY 2.
+        SAD TTY177      /RUBOUT.
+        JMP TTIDEL      /GO DELETE PREVIOUS CHARACTER.
+        SAD TTCTLU              /CONTROL U.
+        JMP TTIKIL              /GO DELETE CURRENT LINE.
+TT35N1  XX              /TAB INPUT PROCESSING
+                        /SAD TTY011 IF 33
+                        /SKP IF 35/37
+        JMS TABOUT      /GO PRINT SOME SPACES.
+TTIRTN  IOF
+        DZM TTINSW      /ALLOW SOME MORE INPUT.
+        JMP TTNPT       /RETURN TO MAIN PROGRAM
+TTECHO  AND TTY177
+        TAD TTRPTR              /COMPUTE POINTER TO
+        DAC TTEMP1              /DISPATCH TABLE
+        LAC .SCOM+6     /USER STARTING
+        DAC SCOM6               /ADDRESS
+        LAC* TTEMP1     /
+        SAD .+1         /IGNORE ^C,^P,^T
+        JMP TTIGNR              /IF .INIT NOT ISSUED
+        DZM TTIOSW              /CLEAR I/O SWITCH
+        ION             /TURN ON PIC
+        LAC JMPCOM              /DELAY 110 MIL SECS
+        DAC TTFILL      /TO INSURE TELEPRINTER
+        ISZ TTFILL      /OUTPUT IS COMPLETED
+        JMP .-1
+TTECH1  DAC TTIOSW      /SET I/O SWITCH.
+        LAC TTWTAD              /CAUSE
+        DAC TTYPTR              /TTY .WAIT.
+        .IFDEF  K16
+        JMS     TTLFRT
+        .ENDC
+        LAW 136         /^
+        JMS TTOSVC
+TTL100  LAW 100
+        XOR TTCHR
+        JMS TTOSVC              /CONTROL CHAR
+        DZM TTIOSW              /CLEAR I/O SWITCH
+        LAC* TTEMP1     /SET EX. MODE
+        AND FIVE7S              /BIN IN DBR
+        .IFDEF  PDP15
+        XOR     BANKSV
+        .ENDC
+        .IFUND  PDP15
+        XOR TTEXMD              /REGISTER
+        .ENDC
+        JMP TOINT2
+TTDCLS  ADD TTY1TH              /SET UP EOF LINE BUFFER
+        DAC* TTLBH              /AND ECHO ^D
+        ISZ* TTLBH
+        LAC TTYPTR
+        DAC TTRWD3
+        LAC TTWD3A
+        DAC TTEMP1
+        JMP TTECH1
+        .EJECT
+TTCTRL  LAC TTCHR
+        SAD TTCTLU
+        SKP             /^U TO TERMINATE OUTPUT
+        JMP TTIGNR
+        LAC TTCRT               /OUTPUT CR/LF ON NEXT OUTPUT INTERRUPT
+        DAC TTOSVC
+TTIGNR  LAC TIAC1               /SPURIOUS INTERRUPT.
+        ION
+        DBR
+        XCT .+1
+        JMP* TIPC1
+        JMS TTFILL              /PAD IOPS ASCII LAST WORD PAIR.
+TTICRT  JMS TTICLS              /GENERATE HEADER PAIR.
+TTALFO  JMP TTLFO
+TTFILL  0               /PAD LAST WORD
+        DZM TTCHR               /PAIR OF IOPS ASCII
+        LAW 17773               /LINE WITH NULL CHARS.
+        SAD TG5CHR
+        JMP* TTFILL
+        JMS TPUTCH
+        JMP .-5
+/
+/
+/SECTION TO SERVICE AN ERASE (RUBOUT) CHARACTER. ECHO A
+/BACK SLASH FOR RO
+TTIDEL  LAW 17776               /RO HAS BEEN PUT AWAY, SO SET UP
+        DAC TTD2CT      /TO EXTRACT TWO CHARACTERS
+        LAW 134
+        DAC TTCHR
+TTDCK5  LAC TG5CHR      /GET CURRENT 5-CHARACTER COUNTER
+        SAD TTPST5      /IS IT -5
+        JMP TDRNEW      /WORD PAIR JUST COMPLETED IF SO; GET PREVIOUS PAIR
+        TAD TTSVNS      /CHAR WANTED IS IN CURRENT PAIR. SET TG5CHR
+        DAC TG5CHR      /TO REFLECT NEW COUNT.
+        LAC TTRWD1      /INVERT CURRENT WORD PAIR
+        DAC TTRWD3      /TO ALLOW OFFENDING ENDING CHARACTER
+        JMS TTROT7      /TO BE ROTATED OUT
+        RAR             /BACKWARDS.
+TTWD3A  LAC TTRWD3      /RESTORE WORD PAIR TO ORIGINAL
+        DAC TTRWD1      /SEQUENCE.
+        ISZ TTD2CT      /HAVE WE DELETED TWO CHARACTERS.?
+        JMP TTDCK5      /NO, GET ONE MORE.
+                        /YES, GET CONFIRMATION CHARACTER (BACK SLASH)
+                        /SAVE TEMPORARILY.
+                        /SET INTERRUPT SERVICE TO IGNORE
+                        /TELEPRINTER FLAG
+TTCFRM  LAC TTCHR               /GET APPLICABLE CONFIRMATION CHAR (BACKSLASH OR AT SIGN
+        JMS TTOSVC              /GO PRINT IT
+        CLA
+TTIRTA  JMP TTIRTN
+/
+        .EJECT
+/COME HERE ON CURRENT WORD PAIR EXHAUSTED GOING BACKWARDS.
+TDRNEW  LAW 17776               /ADJUST OUTPUT ADDRESS FOR NEW
+        TAD TTADR               /CURRENT PAIR.
+        SAD TTLBH               /ARE WE AT BEGINNING OR LINK.?
+        JMP TTCFRM      /IF SO, IGNORE.
+        DAC TTADR               /IF NOT, GIVE NEW OUTPUT ADDRESS.
+        DAC TTROT7      /BUT USE A TEMPORARY REGISTER TO GET NEW PAIR.
+        LAC TTIVAL              /DECREMENT ACCUMULATED WORD PAIR
+        TAD TTY7HT              /COUNT BY 1.
+        DAC TTIVAL
+        LAW 17776               /DECREMENT (2'S COMD) WORD COUNT BY 2
+        TAD TTWDCT
+        DAC TTWDCT
+        LAC* TTROT7     /GET WORD 1.
+        RAR!CLL         /MAKE IT OFF BY ONE BIT.
+        DAC TTRWD1      /SAVE AS CURRENT WORD 1.
+        ISZ TTROT7      /BUMP TEMP POINTER TO WORD 2.
+        LAC* TTROT7     /GET WORD 2
+        RAR             /AND ADJUST IT ALSO.
+        DAC TTRWD2
+        DZM TG5CHR      /NEW WORD PAIR.
+        JMP TTDCK5
+/SECTION TO SERVICE A KILL (CONTROL U) CHARACTER ECHO A
+/COMMERCIAL AT SIGN FOR CTL U UNLESS LINE IS EMPTY
+TTIKIL  DZM TTD2CT
+        LAW 100
+        JMP TTDCK5-1
+TTCTLP  20      /^P
+TTCTLS  23      /^S
+TTCTLT  24      /^T
+TTCTLU  25      /^U
+TTCTLR  22      /^R
+TT7TEN  21      /^Q
+/
+        .EJECT
+/TELETYPE OUT SERVICE-INTERRUPT SECTION.
+TOINT   DAC TIAC        /SAVE USER'S AC.
+        LAC 0           /ALONG WITH SOME OTHER DATA.
+TOINT2  DAC TTYPTR
+        TCF
+        LAC TTIOSW
+        SNA
+TTDSMA  JMP TTDSM2      /I/O NO LONGER UNDERWAY.
+        ION
+TTGETM  LAC TTIVAL
+        RAR             /LINK=1 IF IMAGE ALPHA.
+        JMP* TTOSVC     /GO SERVICE INTERRUPT
+/NOTE:  THE FOLLOWING FEATURE IS USED BY .KM9 AND ALL SYSTEM
+/       PROGRAMS -- NEVER CHANGE NEXT INSTRUCTION WHICH BYPASSES
+/       WORD PAIR COUNT ON IOPS ASCII
+TTNORM  SZL!CLA         /IOPS ASCII
+TTOWRC  LAW -400                /-400
+        TAD TTWDCT              /DECREMENT WD.PAIR COUNT BY 1/2. IF IMAGE ALPHA.
+        DAC TTWDCT
+        SNA
+                        /WILL GO TO ZERO IF IMAGE MODE OR IOPS OFLO.
+TTRSLA  JMP TTRSLN
+/
+/
+/SECTION TO EXTRACT NEXT IMAGE OR IOPS ASCII
+/7-BIT CHARACTER FROM LINE BUFFER.
+TTOGTC  LAC  TTIVAL
+        RAR
+        SNL
+        JMP TGASCI      /L=0 IF ASCII
+        .IFDEF  K16
+        JMS     TTLFRT
+        .ENDC
+        LAC* TTADR
+        AND TTY177
+        ISZ TTADR
+        JMP TTOCDL
+TGASCI  ISZ TG5CHR
+        JMP TTRSET
+        LAC* TTADR
+        DAC TTRWD2
+        ISZ TTADR
+        LAC* TTADR
+        DAC TTRWD3
+        ISZ TTADR
+        LAW 17773
+        DAC TG5CHR
+TTRSET  JMS TTROT7
+        RAL
+        AND TTY177
+/
+        .EJECT
+/CHECK FOR SPECIAL CHARACTER AND TAKE APPROPRIATE ACTION
+/IF FOUND. IF NOT, PRINT CHARACTER AND RETURN.
+        .IFDEF  K16
+        SAD     TTY020          /IS THIS OVERPRINT LINE
+        DZM     TTOSW1
+        JMS     TTLFRT
+        .ENDC
+        SAD TTY015      /OUTPUT CARRIAGE RETURN.
+        .IFUND  K16
+        JMP TTOCRT      /SET UP TO ECHO A LINE FEED.
+        .ENDC
+        .IFDEF  K16
+        JMP     TTCRIA
+        .ENDC
+        SAD TTY012      /OUTPUT LINE FEED.
+TTLFSW  XX              /IGNORE IF FIRST CHAR IN IOPS LINE(JMP TTOGTC)
+        SAD TTY175      /OUTPUT ALT MODE.
+TTLNFA  JMP TTLNFN      /TERMINATION CHAR, NO ECHO.
+        SNA             /OUTPUT NULL CHARACTER.
+        JMP TTOGTC      /IGNORE NULL CHARACTERS.
+        SAD TTY011      /OUTPUT TAB
+        JMP TTOTAB
+TTOCDL  SAD TTY177
+        JMP TTGETM              /RUBOUT ---  IGNORE BUT COUNT.
+        SAD TTY013
+        JMP FORM
+        SAD TTY014
+        JMP FORM
+        SKP
+TTOSVC  0               /DISPATCH ADDRESS ON TELEPRINTER FLAG
+TYPOUT  TLS
+        IOF
+TTNPT   AND TTY140              /SEE IF NON-PRINT
+        SZA             /DONT COUNT IF SO
+        ISZ TTOBLK
+        JMP TTDSMS
+        LAW -10         /RESET TAB COUNTER.
+        DAC TTOBLK
+TTDSMS  LAW 12          /RESET TTLFSW TO PRINT LATER LF'S.
+        DAC TTLFSW      /..
+TTDSM2  LAC TIAC        /RESTORE AC
+        ION
+TTWAIT  DBR
+        XCT .+1
+        JMP* TTYPTR     /RETURN TO CALLER.
+TTRSLN  SZL
+        JMP TTOCRT              /IOPS ASCII (LINK COMPLEMENTED BY TAD)
+        JMP TTLNFN
+        .IFDEF  K16
+TTCRIA  CLC
+        DAC     TTOSW1
+        LAW     15
+        JMP     TTLFO+1
+/
+/SUBROUTINE TO OUTPUT LF IF NEEDED
+/
+TTLFRT  0
+        DAC     TTOSAV  /SAVE AC
+        ISZ     TTOSW1          /IS A LF NECESSARY
+        JMP     TTLF1           /NO
+        LAC     TTLFND          /SET UP TO RETURN HERE AFTER LF
+        DAC     TTOSVC
+        LAW     212             /LF
+        TLS
+        IOF
+        JMP     TTDSM2  /GO WAIT UNTIL FINISHED
+TTLF1   LAC     TTNRMI          /FINISHED NOW RESTORE POINTER
+        DAC     TTOSVC
+        LAC     TTOSAV
+        DZM     TTOSW1
+        JMP*    TTLFRT
+TTLFND  TTLF1                   /POINTS TO RETURN AFTER LF
+TTOSW1  -0                      /-1 INDICATES LF NEEDED
+TTOSAV  0                       /SAVED AC
+TTY020  20                      /OVERPRINT CHARACTER
+        .ENDC
+/
+        .EJECT
+TTWDCT  0       /INPUT-2'S COMP. EXCLUSIVE OF HEADER. OUTPUT-WD. PAIR EXC OF HDR.
+TTOBLK=TTRTPT           /2'S COMP BLOCK COUNT FOR TABS
+TTCHR   0       /CHAR. ON KEYBOARD INTERRUPTS.
+TIAC    0       /AC ON INTERRUPTS.
+TTADR   0               /ADDRESS OF DATA WORD IN LINE BUFFER.
+TTLBH   0       /ADDRESS OF LINE BUF HDR.
+TTYCAL  0       /ADDRESS OF CAL INSTRUCTION.
+TTCALT  0       /TEMP AT LEVEL 4
+TTYPTR  0       /ADDRESS OF CURRENT LOC IN ARG STRING AND PC ON OUTPUT INTERRUPTS
+TTINSW  777777  /INPUT EXPECTED SWITCH, 777777 IF NOT EXPECTED
+TTY011  11
+TTY012  12
+TTY013  13
+TTY014  14
+DELAY   0
+TTY015  15
+TTY176  176
+TTY033  33
+TTY175  175
+TTY177  177
+TTY1TH  1000
+TTIVAL  0               /WORD 0 OF L.B. HEADER ACCUMULATOR.
+TTRWD1=TTYSET   /STORAGE FOR CURRENT WORD PAIR.
+TTRWD2  0       /..
+TTRWD3  0       /..
+TTD2CT=TTFILL
+TG5CHR  0       /5/7 CHARACTER COUNTER.
+TP7BTS=TTICLS   /ROTATE COUNTER.
+TTY060  60
+TTNRMI  TTNORM
+TTY3HT  377000
+        .EJECT
+        .TITLE .KM9/15
+/DAVE LENEY, G. WICKELGREN
+/7-19-68
+/
+ENDTTY=.
+/
+/NOTE:
+/       AREA OF CORE FROM ERRLOC TO END OF TRANSFER VECTORS
+/       INCLUSIVE IS FOR SKIP BLOCK ON SYSTEM DEVICE
+/
+/PIC SKIP CHAIN
+DTDF=707601
+CLSF=700001
+LSDF=706501
+RSF=700101
+PSF=700201
+RCSF=706701
+KSF=700301
+TSF=700401
+DTEF=707561
+RCSD=706721
+        .IFDEF  PDP15
+DSSF=707001
+        .ENDC
+        .IFUND  PDP15
+DSSF=707121
+        .ENDC
+MTSF=707341
+MPSNE=701741
+MPSK=701701
+SPE=702701
+SPFAL=703201
+SDDF=700521
+        .IFDEF  PDP9
+SPDF=700662
+DRSF=706101
+DRNEF=706201
+        .ENDC
+ERRLOC  ERR
+.IOSK   SPFAL   /POWER FAIL
+        SKP
+        JMP* INT15
+        DTDF    /DECTAPE DONE FLAG
+        SKP
+        JMP* INT1
+        DSSF    /DISK DONE FLAG
+        SKP
+        JMP* INT10
+        CLSF            /CLOCK OVERFLOW
+        SKP
+        JMP CLKPIC
+        LSDF    /LINE PRINTER DONE FLAG
+        SKP
+        JMP* INT2
+        RCSF    /CARD READER DATA FLAG
+        SKP
+        JMP* INT6
+        SDDF            /VP09/15 SKIP
+        SKP
+        JMP*    INT21
+        .IFDEF  PDP9
+        SPDF    /339 DISPLAY FLAG
+        SKP
+        JMP* INT16
+        DRSF    /DRUM FLAG
+        SKP
+        JMP* INT17
+        .ENDC
+        RSF     /PAPER TAPE READER DONE FLAG
+        SKP
+        JMP* INT3
+        PSF     /PAPER TAPE PUNCH DONE FLAG
+        SKP
+        JMP* INT4
+        KSF     /KEYBOARD FLAG
+        SKP
+        JMP TIINT
+        TSF     /TELEPRINTER FLAG
+        SKP
+        JMP TOINT
+        DTEF    /DECTAPE ERROR FLAG
+        SKP
+        JMP* INT5
+        RCSD            /CARD READER FLAG
+        SKP
+        JMP* INT7
+        MTSF    /MAGTAPE DONE FLAG
+        SKP
+        JMP* INT11
+        MPSNE   /NONEXISTENT MEMORY
+        SKP
+        JMP* INT12
+        MPSK    /PROTECT VIOLATION
+        SKP
+        JMP* INT13
+        SPE     /PARITY ERROR
+        SKP
+        JMP* INT14
+        .IFDEF  PDP9
+        DRNEF           /SKIP IF NOT DRUM ERROR
+        JMP*    INT20
+        NOP
+        .ENDC
+ERR     IORS            /UNKNOWN FLAG -ILLEGAL INTERRUPT
+        DAC .MED                /IORS STATUS WORD TO .MED
+        LAW 3
+        JMP .MED+1
+INT1    ERR     /TRANSFER VECTORS
+INT2    ERR
+INT3    ERR
+INT4    ERR
+INT5    ERR
+INT6    ERR
+INT7    ERR
+INT10   ERR
+INT11   ERR
+INT12   ERR
+INT13   ERR
+INT14   ERR
+INT15   ERR
+        .IFDEF  PDP9
+INT16   ERR
+INT17   ERR
+INT20   ERR
+        .ENDC
+INT21   ERR
+/
+/END OF RESIDENT MONITOR
+/
+        .EJECT
+        .LOC 2100
+/
+/I/O CONFIGURATION TABLE
+/THIS AND .SYSDV ARE ON THE I/O BLOCK
+/
+/EACH ENTRY:
+/       ASCII 3 CHAR HANDLER NAME
+/       DESCRIPTION CODE WORD
+/               BITS 0-2 NOT USED
+/               BITS 3-17 ADDRESS OF DESCRIPTION, 0 IF NONE
+/
+        .IFUND  PDP15
+.IOTAC  .IOTAE-.IOTAC-1/3\777777+1 /NUMBER OF ENTRIES
+        .ASCII  'NON'
+        0
+        .ASCII  'TTA'
+        DES3
+        .ASCII  'PRA'
+        DES1
+        .ASCII  'PRB'
+        DES15
+        .ASCII  'PPA'
+        DES2
+        .ASCII  'PPB'
+        DES16
+        .ASCII  'PPC'
+        DES17
+        .ASCII  'DTA'
+        DES12
+        .ASCII  'DTB'
+        DES11
+        .ASCII  'DTC'
+        DES10
+        .ASCII  'DTD'
+        DES13
+        .ASCII  'DTE'
+        DESC1
+        .ASCII  'DTF'
+        DES21
+        .ASCII  'DKA'
+        DES4
+        .ASCII  'DKB'
+        DES22
+        .ASCII  'DKC'
+        DES14
+        .ASCII  'DKD'
+        DES23
+        .ASCII  'DKE'
+        .ASCII  'DKF'
+        DES24
+        .ASCII  'MTA'
+        DES25
+        .ASCII  'MTB'
+        DES26
+        .ASCII  'MTC'
+        DESC3
+        .ASCII  'MTF'
+        DES27
+        .ASCII  'LPA'
+        DES5
+        .ASCII  'CDB'
+        DES7
+        .ASCII  'DYA'
+        DES30
+        .ASCII  'DRA'
+        DES31
+        .ASCII  'DRB'
+        DES32
+        .ASCII  'DRC'
+        DES33
+        .ASCII  'DRD'
+        DES34
+.IOTAE=.
+.SYSDV  11              /SYSTEM DEVICE CODE
+        .ENDC
+        .IFDEF  PDP15
+.IOTAC  .IOTAE-.IOTAC-1/2\777777+1
+        .SIXBT  'NON'
+        0
+        .SIXBT  'TTA'
+        DES3
+        .SIXBT  'PRA'
+        DES1
+        .SIXBT  'PRB'
+        DES15
+        .SIXBT  'PPA'
+        DES2
+        .SIXBT  'PPB'
+        DES16
+        .SIXBT  'PPC'
+        DES17
+        .SIXBT  'DTA'
+        DES12
+        .SIXBT  'DTB'
+        DES11
+        .SIXBT  'DTC'
+        DES10
+        .SIXBT  'DTD'
+        DES13
+        .SIXBT  'DTE'
+        DESC1
+        .SIXBT  'DTF'
+        DES21
+        .SIXBT  'DKA'
+        DES4
+        .SIXBT  'DKB'
+        DES22
+        .SIXBT  'DKC'
+        DES14
+        .SIXBT  'DKD'
+        DES23
+        .SIXBT  'DKE'
+        DESC2
+        .SIXBT  'DKF'
+        DES24
+        .SIXBT  'MTA'
+        DES25
+        .SIXBT  'MTB'
+        DES26
+        .SIXBT  'MTC'
+        DESC3
+        .SIXBT  'MTF'
+        DES27
+        .SIXBT  'LPA'
+        DES5
+        .SIXBT  'CDB'
+        DES7
+        .SIXBT  'VPA'
+        DESC4
+        .IFDEF  PDP9
+        .SIXBT  'DYA'
+        DES30
+        .SIXBT  'DRA'
+        DES31
+        .SIXBT  'DRB'
+        DES32
+        .SIXBT  'DRC'
+        DES33
+        .SIXBT  'DRD'
+        DES34
+        .ENDC
+.IOTAE=.
+.SYSDEV 11
+        .ENDC
+        .EJECT
+BCD=.
+        JMP EXIT        /CONTROL C ENTRY POINT
+BCHPRO  0
+        LAC* TEMPBC     /GET COMMAND
+        SAD C1
+        JMP JOB
+        SAD C2
+        JMP EXITP
+        SAD C3
+        JMP DATA
+        SAD C4
+        JMP END
+        LAC     BCHDAT          /DATA FLAG
+        SNA
+        JMS     BCHPRT          /PRINT LINE
+        JMP* BCHPRO
+BCHPRT  0               /BATCH ECHO ROUTINE
+/THE FOLLOWING DBK ALLOWS THE TELETYPE TO INTERRUPT THE PAPER
+/READER(AT API LEVEL 3). IF SOFTWARE LEVELS ARE ACTIVE, THE
+/ADDITIONAL DBK ON EXIT WILL MESS THEM UP.
+        DBK
+        LAC* TTIOAD     /GET TTY I/O SWITCH
+        SZA
+        JMP .-3         /MANY DBKS - WAIT
+        LAC BCHCAL      /CAL ADDRESS
+        JMP* TTA.AD     /GO TO TELETYPE
+CALBCH  XX              /DATA MODE
+        11
+BCHBUF  XX              /BUFFER POINTER
+BCHWC   XX              /WD COUNT FOR REREAD
+        LAC* TTIOAD     /WAIT ON TTY
+        SZA
+        JMP .-2
+        JMP* BCHPRT
+JOB     JMS     BCHPRT  /ALWAYS PRINT $JOB
+        ISZ     BCHDAT          /IS THIS FIRST COMMAND AFTER LOADING
+        SKP!STL!CLA             /THE MONITOR? NO RELOAD THE MONITOR
+        JMP*    BCHPRO          /YES LET THIS ONE GO THROUGH
+        RTR
+        XOR* BSTOPR     /SET $JOB READ BIT
+JOBOUT  DAC* BSTOPR
+        JMP* BEXITZ     /GO TO .EXITZ
+EXITP   JMS     BCHPRT  /ALWAYS PRINT $EXIT
+EXIT    LAC B77777
+        AND* BSTOPR     /CLEAR BATCH MODE
+        JMP JOBOUT      /RELOAD MONITOR - .EXITZ
+DATA    LAC BCHCAL      /SETUP FOR READ AGAIN
+        DAC BCALP
+        TAD BTWO
+        DAC BARGP
+        JMS     BCHPRT  /ALWAYS PRINT $DATA
+        SAD     BCHDAT          /ARE WE LOOKING FOR A $JOB
+        ISZ     BCHDAT          /NO BCHDAT IS 0 SO MAKE 1
+        JMP BCDEND
+END     JMS BCHPRT      /ECHO $END
+        LAW     -1              /TEST FOR $JOB SEARCH MODE
+        SAD     BCHDAT          /IS BCHDAT -1
+        SKP                     /YES SO DO NOT CHANGE IT
+        DZM BCHDAT      /CLEAR NON PRINT
+        LAC B1005               /END FILE CODE
+        DAC* BCHBUF     /SET EOF TO USER
+        JMP* BCHPRO     /OUT
+BCHCAL  CALBCH+200000
+BCDABS=.
+C1      .ASCII /$JO/
+        .LOC .-1
+C2      .ASCII /$EX/
+        .LOC .-1
+C3      .ASCII /$DA/
+        .LOC .-1
+C4      .ASCII /$EN/
+        .LOC .-1
+BCHIO   0
+BCHDAT  0               /$DATA NON-PRINT FLAG
+TTIOAD  TTIOSW          /ADDRESS OF TTY I/O SWITCH
+TTA.AD  TTA.            /ADDRESS OF TTY HANDLER
+BTWO    2               /(2
+B17     17
+BSTOPR  17777           /STOPPER
+B77777  77777           /(77777
+BEXITZ  .EXITZ          /.EXIT ENTRY
+B1005   1006            /EOF HEADER
+BCALP   0               /CAL POINTER
+BARGP   0               /ARG POINTER
+TEMPBC  0
+BCDEND=.
+        .EJECT
+/
+/PRB.
+/PRB.=IOPS PAPER TAPE READER HANDLER -NON-DATA LEVEL --IOPS ASCII ONLY.
+/M. SIFNAS/J. MURPHY
+/7-17-68
+/ DAVE LENEY - BATCH PROCESSOR HANDLER
+/CALLING SEQUENCE:
+/.INIT
+/CAL+.DAT SLOT(9-17)
+/1
+/0
+/0
+/.READ
+/CAL+D.M.(6-8)+.DAT SLOT (9-17)
+/10
+/LINE BUF. ADDR.
+/-WC OF L.B. (2'S COMP)
+/.WAIT
+/CAL+.DAT SLOT (9-17)
+/12
+RSF=700101
+RCF=700102
+RRB=700112
+RSA=700104
+RSB=700144
+PR=.
+        JMP PRNEXR              /READ NEXT LINE TOO
+PRDMOD=CALBCH
+PRLBHP=BCHBUF
+RPCALP=BCALP
+RPARGP=BARGP
+PRBC=TEMPBC
+L2=BTWO
+PRBWC=BCHWC
+PRBPRO=BCHPRO
+PRUND=BCHIO
+PRB.    DAC PRCALP              /CAL POINTER
+        DAC PRARGP      /ARG POINTER
+        ISZ PRARGP      /INDEX TO FUNCTION ADDR.
+        LAC* PRARGP     /FUNCTION
+        ISZ PRARGP      /INDEX TO NEXT ARGUMENT.
+        TAD JMPPRT
+        DAC PRTABL
+PRTABL  XX
+        JMP PRIN                /1=.INIT
+NOPLPR  NOP             /2=.DELET, .RENAM, .FSTAT - IGNORED
+        JMP PRSEEK      /3=.SEEK - IGNORED.
+        JMP PRER6               /4=.ENTER
+        JMP PRER6               /5=.CLEAR
+        JMP PRWAIT              /6=.CLOSE
+        JMP PRDBK               /7=.MTAPE - IGNORED.
+        JMP PRRED               /10=.READ
+        JMP PRER6               /11=.WRITE
+        JMP PRWATR              /12=.WAIT
+PRER6   LAW 6           /ILL. FUNCTION-CAL ADDR IN .MED
+        JMP* .MED1
+/INIT PTR ROUTINE
+PRIN    ISZ PRARGP      /INDEX TO BUFFER SIZE RETURN REGISTER.
+        LAC L64
+        DAC* PRARGP             /STANDARD BUFFER SIZE=52(10)
+        ISZ PRARGP              /INDEX TO RETURN ADDRESS.
+        CAL 50          /API ADDR. - ONCE ONLY CODE, THEN: JMP PRSTOP
+PRCCT   16                      /.SETUP - CHAR. CT.
+PRDBP   RSF             /       - DATA WORD POINTER
+PARER   PTRINT+200000           /PARITY ERROR SWITCH
+PRCNT1  LAC .+2         /1 BIT COUNTER
+PTRWC   DAC .-5         / - 2'S COMP WORD COUNT
+PRCHAR  JMP PRSTOP              / - CHAR PROCESSED
+JMPPRT  JMP PRTABL
+/STOP PTR ROUTINE, CLEARING I/O SWITCH
+PRSTOP  DZM PRUND       /CLEAR I/O UNDERWAY INDICATOR
+/PTR WAIT
+PRWAIT  LAC PRUND       /STILL READING
+        SNA
+        JMP PRDBK
+PRBUSY  LAC PRCALP      /BUSY. RETURN
+        DAC PRARGP      /TO USER CAL.
+PRDBK   DBR             /DEBREAK FROM CAL LEVEL AND RESTORE L,EX-MDE,MEM. PROT
+        XCT .+1
+        JMP* PRARGP     /EXIT
+PRNOR=PRDBK
+PRSEEK  ISZ PRARGP
+PRDBKI  JMP PRDBK
+PRWATR  LAW 1000                /TEST FOR .WAIT/.WAITR
+        AND* PRCALP
+        SNA
+        JMP PRWAIT      /.WAIT
+        LAC PRCALP      /.WAITR
+        AND LP70S       /L,XM,MP
+        DAC PRCALP
+        LAC* PRARGP
+        AND LP57S               /BUSY ADDRESS
+        XOR PRCALP
+        DAC PRCALP
+        ISZ PRARGP      /TO NON-BUSY RETURN
+        JMP PRWAIT
+        .EJECT
+/PTR READ ROUTINE
+PRRED   LAC PRUND       /I/O UNDERWAY?
+        SZA!CMA /NO START IT UP
+        JMP PRBUSY      /YES-WAIT IN BUSY LOOP BACK TO CAL
+/START UP PTR
+PRSTRT  DAC PRUND               /SET I/O UNDERWAY SWITCH (777777)
+        LAC NOPLPR
+        DAC PRIONS
+        DAC PTROUT
+/ TO PROTECT AGAINST $DATA MESS UP
+        LAC     PRARGP
+        DAC     RPARGP
+        LAC     PRCALP
+        DAC     RPCALP
+PRNEXR  LAC* RPARGP     /L.B.H POINTER IN CALL
+        DAC PRDBP
+        DAC PRLBHP      /L.B.H. POINTER
+        TAD L2
+        DAC PRBC        /SAVE DATA POINTER
+        ISZ RPARGP
+        LAC* RPARGP
+        DAC PTRWC       /-L.B.W.C. (2'S COMP)
+        DAC PRBWC
+        ISZ RPARGP      /INDEX TO POINT TO EXIT
+        LAW 7000
+        AND* RPCALP             /CHECK FOR IOPS ASCII MODE.
+        SAD L2000
+        JMP .+3
+        LAW 7           /ILLEGAL DATA MODE
+        JMP* .MED1
+        DAC PRDMOD
+        LAC L1402               /IOPS ASCII
+        DAC PRDTCT      /WD.  PAIR CT. OF
+                        /1 FOR HEADER.
+        JMS PRNXWD              /INDEX PAST L.B. HEADER 
+        JMS PRNXWD              /FOR IOPS ASCII
+PR1CR   LAW 17773               /5/7 CHAR
+        DAC PTR57               /COUNTER
+        DZM PR8CT       /CLEAR ASCII 8TH BIT SET COUNTER
+        DZM PARER       /CLEAR PARITY ERR. SWITCH
+PROUT2  IORS
+        AND L1000               /CHECK ON NO TAPE
+        SZA
+        JMP PREOM
+        LAC LPRAIS
+PRIONS  XX              /NOP OR IOF OR ISA
+        RSA
+PTROUT  XX      /NOP OR JMP PRDISM
+        DBR
+        XCT     .+1
+        JMP*    RPARGP
+        .EJECT
+/PTR INTERRUPT SERVICE
+PTRINT  JMP PTRPIC      /PIC ENTRY
+        DAC PTRAC       /API ENTRY, SAVE AC
+        LAC PTRINT      /PIC OR API, L, EM, MP
+        DAC PROUT
+        LAC LPISA
+        DAC PRIONS
+        IORS
+        SMA!CLA
+        LAW 17740               /PIC OFF
+        TAD PRION               /PIC ON
+        JMP PRSION
+PTRPIC  DAC PTRAC       /SAVE AC
+        LAC* L0 /PIC-PC, L, EM, MP
+        DAC PROUT       /SAVE FOR EXIT
+        LAC LPRIOF
+        DAC PRIONS
+        LAC PRION
+PRSION  DAC PRSW
+        RRB     /READ PTR BUFFER
+        DAC PRCHAR
+PRION   ION
+        LAC PRDSMI
+        DAC PTROUT
+        LAC PRUND               /CHECK FOR STOP SINCE LAST SELECT
+        SNA             /O.K.
+PRDSMI  JMP PRDISM              /IGNORE LAST READ, STOP I/O
+        IORS
+        AND L1000       /PTR NOT READY? (IORS8=1)
+        SNA
+        JMP PRIOA
+/END OF PAPER TAPE ROUTINE
+PREOM   JMP EXIT                /TERMINATE BATCH MODE
+/END LINE ROUTINE
+PRIOBB  JMS PRBPRO              /PROCESS IN BATCH
+        DZM PRUND
+PRDISM  LAC PTRAC
+PRSW    0               /ION OR IOF
+        DBR             /DEBREAK FROM HANDLE LEVEL.
+        XCT .+1
+        JMP* PROUT
+        .EJECT
+/PROCESS IOPS ASCII
+PRIOA   LAC PTRWC               /SEE IF EXCESS DATA
+        SMA
+        JMP PRASE3              /YES---CONTINUE UNTIL C.R.
+/COMPUTE PARITY AND EXIT IF NULL
+        LAW 17770       /PARITY COUNTER (-8)
+        DAC PRCNT
+        DZM PRCNT1
+        LAC PRCHAR
+        AND L177
+        SAD L12         /IGNORE LF
+        JMP PROUT2
+        SAD L13         /IGNORE VT
+        JMP PROUT2
+        SAD L14         /IGNORE FF
+        JMP PROUT2
+        LAC PRCHAR
+        SNA
+        JMP PROUT2      /NULL
+        RAR
+        SZL
+        ISZ PRCNT1              /1 BIT COUNTER
+        ISZ PRCNT
+        JMP .-4
+        SZL
+        ISZ PR8CT       /8TH BIT=1, ADD TO COUNT
+        ISZ PRCCT
+PRIOA1  LAC PRCNT1      /PARITY COUNT-SHOULD BE EVEN
+        RAR
+        SZL
+        ISZ PARER       /NOT EVEN PARITY
+        JMS PRENDT
+        AND L177        /DROP 8TH BIT
+        SAD L177        /DELETE CODE (RUBOUT)-IGNORE
+        JMP PROUT2
+        JMS PRPK57      /PACK INTO L.B. IN 5/7
+        LAC PRCHAR
+        JMS PRENDT
+        SMA
+        JMP PROUT2      /NEXT ASCII CHAR
+        LAC PRCCT
+        SAD L1          /IGNORE ALL 1 CHAR LINES
+        JMP PR1CR
+PRPAD   LAC PTR57               /WORD COUNT ALL SET.
+        SAD PR5CNT
+        JMP PRASE
+        CLA             /PAD LAST
+        JMS PRPK57      /WORD PAIR
+        JMP PRPAD
+        .EJECT
+/END OF IOPS ASCII LINE
+PRASE   LAC PRDTCT      /WD. PAIR COUNT (INCL. HDR.)
+        AND L77377
+        DAC* PRLBHP     /WD.0 L.B.H.
+        LAC PR8CT       /DID ALL CHAR'S HAVE BIT 8
+        SAD PRCCT       /NO - IOPS ASCII CHECK PARITY
+        JMP PRASE3      /YES- ASSUME NON IOPS ASCII
+PRASE2  LAC PARER       /PARITY ERROR
+        SZA     /NO
+        LAC L20 /YES
+PRASE4  XOR* PRLBHP     /PARITY
+        DAC* PRLBHP     /ERROR INDICATOR.
+PRASE3  JMS PRENDT              /SKIP TO CR
+        SPA!CLA!CMA
+        JMP PRIOBB      /C.R. FOUND - EXIT.
+        TAD PRDBP
+        DAC PRDBP
+        LAW 17400
+        AND* PRDBP      /PUT CR IN LAST CHAR POSITION
+        XOR L33
+        DAC* PRDBP
+        ISZ PRDBP               /INCASE MORE BEFORE CR
+        LAC* PRLBHP
+        AND L60
+        SZA
+        JMP PROUT2      /VALIDITY BITS ALREADY SET.
+        LAC L60         /LINE BUFFER OVERFLOW.
+        JMP PRASE4
+PRNXWD  0
+        ISZ PRDBP       /INDEX TO NEXT DATA WORD
+        ISZ PTRWC       /INDEX WORD COUNT
+        JMP* PRNXWD     /EXIT FOR NEXT CHAR
+        JMP PRASE       /EXIT TO END OF IOPS ASCII LINE ROUTIE
+        .EJECT
+/END LINE TEST - CONVERTS ALTMODE TO STANDARD 175
+PRENDT  0
+        LAC PRCHAR              / GET CHAR
+        AND L177
+        SAD L15                 /RETURN
+        LAW 15
+        SAD L175                        /ALTMODE
+        LAW 175
+        SAD L176                        /ALTMODE
+        LAW 175
+        SAD L33         /ESCAPE
+        LAW 175
+        JMP* PRENDT
+/VARIABLES-NOT SAVED-APPLY TO CURRENT ACTIVE REQUEST
+PTRAC   0       /SAVED AC(INTERRUPT)
+PROUT   0       /PC,L,EM,MP
+PTR57   0       /CHAR. POSITION COUNTER IN 5/7 PAIR
+PR8CT   0       /ASCII-WITH-8TH-BIT-SET-CHAR COUNTER
+PRDTCT  0       /DATA WORD PAIR IN LINE COUNTER
+PRCNT   0       /PARITY CHECK COUNTER
+        .EJECT
+/5/7 IOPS ASCII PACKING ROUTINE.
+/       PTR57 IS INITIALIZED TO 777773
+/       PRIOR TO THE 1ST CALL.
+/
+PRPK57  0               /CHAR. IN AC BITS 11-17.
+        AND L177                /FOR ^D
+        RTR             /MOVE TO AC BITS 0-6
+        RTR
+        RTR
+        RTR
+        DAC PRTMP
+        LAW 17771               /-7
+        DAC PRLPCT
+PRPKBK  LAC PRTMP               /ROTATE CHAR LEFT
+        RAL             /7 BITS THROUGH
+        DAC PRTMP               /THE DOUBLE WORD
+PRBCK2  LAC PRRTHF      /ACCUMULATOR
+        RAL             /PRLFHF/PRRTHF.
+        DAC PRRTHF
+        LAC PRLFHF
+        RAL
+        DAC PRLFHF
+        LAC PRLPCT
+        SNA!CLL
+        JMP PRPDNE      /2 WORDS ALL SET.
+        ISZ PRLPCT      /IS 7 TIMES COUNT EXHAUSTED?
+        JMP PRPKBK      /NO.
+        ISZ PTR57               /DO WE HAVE 5 CHARS.
+        JMP* PRPK57     /NO. EXIT
+        JMP PRBCK2      /SHIFT LEFT ONCE MORE.
+PRPDNE  LAC PRLFHF      /PLACE ACCUMULATED
+        DAC* PRDBP      /2 WORDS INTO
+        JMS PRNXWD      /USERS LINE BUFFER,
+        LAC PRRTHF      /UPDATING POINTERS.
+        DAC* PRDBP
+        LAC PRDTCT      /INCREMENT
+        TAD L1000               /DATA WD. PAIR
+        DAC PRDTCT      /COUNT
+        JMS PRNXWD
+PR5CNT  LAW 17773               /RESET 5 CHAR COUNTER.
+        DAC PTR57
+        JMP* PRPK57
+        .EJECT
+PRABS=.
+PRTMP=PRCNT             /TEMP. STORAGE FOR 5/7 CHAR.
+PRLPCT=PRCNT1           /ROTATE 7 BITS COUNTER.
+PRLFHF  0               /2 WORD ACCUMULATOR FOR
+PRRTHF  0               /5/7 WORD PAIR.
+L1      1
+L20     20
+L4      4
+L15     15
+L12     12
+L33     33
+L176    176
+L175    175
+L1000   1000
+L177    177
+L60     60
+L64     64
+L2000   2000
+L1402   1402
+L3000   3000
+L77377  777377
+L0      0
+L13     13
+L14     14
+LP70S   700000
+LP57S   77777
+.MED1   .MED+1
+LPRIOF  IOF
+LPISA   ISA
+LPRAIS  400040
+PRCALP  0
+PRARGP  0
+PREND=.
+/
+PRSZE=PREND-PR
+/
+/
+/
+        .EJECT
+/CDB -- IOPS ASCII ONLY CARD READER HANDLER.
+/COPYRIGHT DIGITAL EQUIPMENT CORPORATION    1969
+/MAYNARD,MASS.
+/CDB -- IOPS ASCII ONLY CARD READER HANDLER.
+/TALKS TO CR01E, CR02B, AND CR03B CARD READERS.
+/10-2-69
+/IOPS4:
+/       HOPPER EMPTY
+/       STACKER FULL
+/       NOT READY:      STOP BUTTON DEPRESSED
+/                       START BUTTON NOT DEPRESSED
+/                       VALIDITY CHECK WITH VALID. BUTTON ON
+/       FEED CHECK
+/       READ CHECK
+/
+/END-OF-MEDIUM:
+/       EOF CARD (ALL 1'S IN COLUMN 1)
+/       EOF BUTTON DEPRESSED WITH HOPPER EMPTY
+.MED=3
+CD=.
+        JMP CDNEXR
+CDDMOD=CALBCH+PRSZE
+CDRLBH=BCHBUF+PRSZE
+DCCALP=BCALP+PRSZE
+DCARGP=BARGP+PRSZE
+CDBWC=BCHWC+PRSZE
+CDBPRO=BCHPRO+PRSZE
+CDBC=TEMPBC+PRSZE
+LC2=BTWO+PRSZE
+CDEOM=B1005+PRSZE
+CDIOSW=BCHIO+PRSZE
+CEXITP=EXIT+PRSZE
+/
+/--------------- CRO3B
+/
+        .IFUND  NOTGDI
+CRSC=706722     /SELECT A CARD
+CROR=706702     /IOR DATA AND STATUS INTO AC
+CRCS=706704     /CLEAR STATUS REGISTER AND DATA BUFFER
+CRSI=706721     /SKIP IF COR INTERRUPT IS SET
+CRLA=706724     /IOR DATA BUFFER AND STATUS REGISTER INTO AC.
+CROC=706716     /CLEAR AC,IOR DATA+STATUS,CLEAR STATUS
+        .ENDC
+/-----
+/
+        .IFDEF  NOTGDI
+CRSI=706701             /SKIP ON COLUMN READY FLAG.
+CRSD=706721             /SKIP ON CARD DONE FLAG.
+CRCD=706724             /CLEAR CARD DONE FLAG.
+CRSC=706744             /SELECT CARD, BINARY MODE.
+CRRB=706752             /READ BUFFER, BINARY MODE.
+CRSR=706741             /SKIP ON READER READY.
+CREF=706761             /SKIP ON EOF BUTTON (CR02 ONLY)
+        .ENDC
+CDB.    DAC CDCALP      /SAVE POINTER TO CAL INSTRUCTION.
+        DAC CDARGP      /POINTER TO ARGUMENT LIST ALSO.
+        ISZ CDARGP      /BUMP TO FUNCTION CODE.
+        LAC* CDARGP     /PICK UP FUNCTION CODE.
+        ISZ CDARGP      /BUMP TO NEXT ARGUMENT OR TO RETURN.
+        TAD CJLIT               /FORM DISPATCH ADDRESS.
+        DAC .+1         /SET UP JMP INTO DISPATCH TABLE.
+CDBDSP  XX              /DISPATCH ON FUNCTION.
+        JMP CDINIT      /1 -- .INIT
+CD7700  LAW 10000               /2 -- .OPER (IGNORED)
+        JMP CDRBMP      /3 -- .SEEK (IGNORED)
+        JMP CDERR6      /4 -- .ENTER (ILLEGAL)
+        JMP CDERR6      /5 -- .CLEAR (ILLEGAL)
+        JMP CDWAIT      /6 -- .CLOSE
+LCDIGJ  JMP CDIGNR      /7 -- .MTAPE (IGNORED)
+        JMP CDREAD      /10 -- .READ
+        JMP CDERR6      /11 -- .WRITE (ILLEGAL)
+        JMP CDWATR      /12 -- .WAIT,.WAITR
+CDERR6  LAW 6           /13 -- .TRAN (ILLEGAL)
+CDRSKP  SKP             /GO TO .MED
+CDERR7  LAW 7           /ILLEGAL DATA MODE.
+        JMP* LC4                /TO .MED.
+CJLIT   JMP CDBDSP
+/INITIALIZE CARD READER.
+CDINIT  ISZ CDARGP      /BUMP TO BUFFER SIZE LOCATION.
+        LAC LC44                /GET STANDARD SIZE (36(10)).
+        DAC* CDARGP     /INSERT BUFFER SIZE IN ARGUMENT LIST.
+CDRBMP  ISZ CDARGP      /BUMP TO RETURN.
+CDSETP  CAL+55          /ENTER ONE-TIME SECTION TO SET UP
+CDLPTR  16              /SKIP CHAIN AND API CHANNEL REGISTER.
+CDCPTR  CRSI
+CDTLEN  CDRINT+200000   /INTERRUPT HANDLER.
+CDR7CT=CDTLEN
+        .IFDEF  NOTGDI
+CDRWD1  CAL+55          /SECOND CARD READER SKIP IOT.
+CDRWD2  16              /CALL .SETUP AGAIN.
+CDRWD3  CRSD            /FOR CARD DONE FLAG.
+CDRAC   CDRINT+200000   /SAME PLACE.
+        .ENDC
+CDCOLC  LAC .+2         /GET JMP TO RETURN.
+CDIPTR  DAC CDSETP      /SET TO IGNORE FURTHER CALLS.
+CDWDCT  JMP CDIGNR      /RETURN TO CALLER.
+/WAIT FOR CARD READER.
+CDWATR  LAW 1000
+        AND* CDCALP     /WAIT?
+        SNA             /NO, WAITR
+        JMP CDWAIT
+        LAC L70S                /LINK, ETC
+        AND CDCALP
+        DAC CDCALP
+        LAC* CDARGP     /WAITR ADDRESS
+        AND LC57S
+        XOR CDCALP
+        ISZ CDARGP
+        DAC CDCALP
+CDWAIT  JMS CDIOTS      /GO SEE IF PREVIOUS INPUT IS COMPLETE.
+CDIGNR  DBR             /ALL FINISHED, DEBREAK FROM LEVEL 4.
+        XCT .+1
+        JMP* CDARGP     /AND RETURN BELOW ARGUMENT LIST.
+CDIOTS  0
+        LAC CDIOSW
+        SNA
+        JMP* CDIOTS
+CDRBSY  DBR             /NOT DONE YET, DEBREAK.
+        XCT .+1
+        JMP* CDCALP     /AND RETURN TO CAL.
+/INITIATE READ TO CARD READER.
+CDREAD  JMS CDIOTS      /ARE WE DONE YET WITH PREVIOUS READ?
+        LAW 7000        /YES, PICK UP CAL -- DATA MODE IN 6-8.
+        AND* CDCALP             /MASK OUT 6-8.
+        XOR LC200               /ZERO IOPS ASCII INDICATOR.
+        SZA             /WILL SKIP IF IOPS ASCII IS WANTED.
+        JMP CDERR7      /NOT IOPS ASCII, COMPLAIN.
+        LAC LCDSPC      /SET RETURN ADDRESS (JMP CDSPEC, NOW)
+        DAC CDOUTX      /FROM READ
+/TO PROTECT AGAINST $DATA MESS UP
+        LAC     CDARGP
+        DAC     DCARGP
+        LAC     CDCALP
+        DAC     DCCALP
+CDNEXR  LAC CD7700
+        DAC CDIFSW
+        LAC* DCARGP     /PICK UP LINE BUFFER ADDRESS.
+        DAC CDRLBH      /GIVE TO LINE BUFFER POINTER.
+        ISZ DCARGP      /BUMP TO WORD COUNT.
+        LAC* DCARGP     /GET THAT,
+        DAC CDWDSV      /SAVE IN CASE OF IOPS4.
+        ISZ DCARGP      /BUMP TO RETURN.
+        .IFDEF  NOTGDI
+CDRRTN  CREF            /EOF BUTTON OR HOPPER EMPTY?
+        .ENDC
+        JMP CDOK                /NO, GO ON
+CDREOM  JMP CEXITP
+LCDBUF  CDBUFF+200000
+LCDBFE  CDBUFF+200120
+/SET UP AND START I/O
+CDOK    LAC     LJMPXT  /DISALLOW ^R
+        DAC*    LBCHOT  /PROCESSING
+        LAC LCDBUF      /GET ADDR. OF HANDLER BUFFER
+        DAC CDIPTR      /SET DESTINATION OF FIRST COLUMN
+        DZM* CDIPTR     /CLEAR FIRST COLUMN
+        .IFDEF NOTGDI
+        LAW -120                /COUNT 80 COLUMNS MAXIMUM
+        DAC CDCOLC      /..
+        CRSR    /ENSURE THAT READER IS READY
+        JMP CDR4                /NOT READY, IOPS 4
+        .ENDC
+        DZM CDRVAL
+        LAC CDRLBH      /GET POINTER TO HEADER
+        TAD LC2         /AND RESET INPUT BUFFER
+        DAC CDLPTR      /TO HEADER+2
+        DAC CDBC
+        LAC CDWDSV      /RESET WORD PAIR COUNTER
+        DAC CDWDCT
+        LAW -1
+        DAC CDIOSW
+        LAC LCRAIS
+CDIFSW  XX              /NOP, IOF, OR ISA
+        CRSC            /SELECT A CARD
+CDOUTX  JMP CDSPEC      /JMP CDSPEC OR CDIRET(FROM IOPS4 COND.)
+/IOPS 4
+CDR4    LAC LCDRRT      /SET RETURN IN .MED
+        DAC* LC3
+        LAC     LKSF    /ALLOW ^R PROCESSING
+        DAC*    LBCHOT
+        LAC LC4
+        JMP* LC4
+        .IFUND NOTGDI
+CDRRTN=CDOK
+        .ENDC
+CDSPEC  DBR
+        XCT     .+1
+        JMP*    DCARGP
+LCDSPC  JMP     CDSPEC
+        .EJECT
+/A CARD IS PRESENT. REMAP IT.
+CDTRAL  LAC LCDBUFF     /GET COLUMN-DATA BUFFER.
+        DAC CDIPTR      /SET UP INPUT POINTER.
+        LAC LC3
+        DAC CDWPC
+        LAC CDCOLC
+        SNA
+        JMP CDCLOS
+CDRM5   LAW -5          /5-CHARACTER COUNTER.
+        DAC CDR5CT      /..
+CDRML2  LAC* CDIPTR     /ALT MODE(12,1,8 PUNCH)?
+        SAD CDRALT
+        JMP CDGALT      /YES
+        LAC CDTABL      /GET TOP OF TABLE.
+        DAC CDTPTR      /SET TOP OF CURRENT TABLE
+        LAC CDTLN1      /SET INITIAL (FULL) TABLE LENGTH.
+CDRML4  DAC CDTLEN      /CURRENT LENGTH/2.
+        ADD CDTPTR      /CURRENT TABLE TOP + LENGTH/2
+        DAC CDCPTR      /CURRENT ITEM IN TABLE
+        LAC* CDCPTR     /GET CURRENT ITEM.
+        AND LC7777              /THROW AWAY JUNK.
+        SZA!CLL
+        ADD CD7700      /REST OF 2'S COMPLEMENT WORD.
+        TAD* CDIPTR     /CURRENT COLUMN
+        SNA!CLA
+        JMP CDCFND      /MATCH FOUND.
+        SAD CDTLEN      /COLUMN .L. TABLE ENTRY AND CDTLEN .E. 0,
+        JMP CDR4
+        SNL             /L=0 JMP UP,L=1 JMP DOWN TABLE.
+        JMP CDDPTR      /COLUMN .L. ENTRY.
+        LAC CDCPTR      /SET TABLE TOP TO LOWER HALF.
+        DAC CDTPTR      /NEW TABLE TOP.
+CDDPTR  LAC CDTLEN      /UPDATE NEW TABLE LENGTH.
+        CLL!RAR         /LENGTH = LENGTH/2
+        JMP CDRML4      /GO GET NEW TABLE ENTRY.
+CDGALT  LAW 4000                /ALT MODE
+        JMP CDCPUT
+/COME HERE ON MATCH FOUND.
+CDCFND  LAC* CDCPTR     /FOUND, GET CURRENT ENTRY.
+        CMA!CLL
+        TAD CDTABL+1    /GENERATE LEFTMOST BIT.
+        CMA
+        XOR CDTABL+1    /RESTORE SIXTH BIT.
+        RAR
+CDCPUT  DAC CDRWD3
+CDCLAW  LAW -7          /IN HEADER WORD.
+        DAC CDR7CT      /SET UP FOR SHIFTING THE
+CDCPL1  LAC CDRWD3
+        RAL             /LEFTMOST 7-BITS OF
+        DAC CDRWD3      /CDRWD3 INTO THE TWO
+        LAC CDRWD2      /WORD BUILDER SET AT
+        RAL             /CDRWD2+1.
+        DAC CDRWD2
+        LAC CDRWD1
+        RAL
+        DAC CDRWD1      /BUILD THE 5/7 ASCII
+        ISZ CDR7CT
+        JMP CDCPL1      /DOUBLE WORD
+        ISZ CDIPTR
+        ISZ CDR5CT
+        JMP CDRML2
+        LAC CDWDCT
+        TAD LC2
+        DAC CDWDCT
+        SMA
+        JMP CDVER2
+        ISZ CDWPC
+        LAC CDRWD2
+        CLL!RAL
+        DAC CDRWD2
+        LAC CDRWD1
+        RAL
+        DAC* CDLPTR
+        ISZ CDLPTR
+        LAC CDRWD2
+        DAC* CDLPTR
+        ISZ CDLPTR
+        ISZ CDCOLC
+        JMP CDRM5
+        .EJECT
+/THE BUFFER HAS BEEN REMAPPED.
+/STORE A CARRIAGE RETURN IN
+/THE TRAILER WORD AND SET UP
+/THE HEADER WORD.
+/
+CDCLOS  LAC LC6400
+        DAC* CDLPTR
+        LAC CDWPC
+        CLL!RAL
+        RTL
+        RTL
+        RTL
+        RTL
+        TAD CDRVAL
+        TAD LC2
+CDPLBH  DAC* CDRLBH
+        LAC LCDRTJ
+        DAC CDOUTX
+        JMS CDBPRO
+        IOF             /INHIBIT PIC TEMPORARILLY.
+        DZM CDIOSW
+LCDRTJ  JMP CDIRET
+CDVER2  LAW -2
+        TAD CDLPTR
+        DAC CDLPTR
+        LAC LC60
+        DAC CDRVAL
+        JMP CDCLOS
+CDRERR  LAC LCDRTJ      /RETURN TO WHERE THE PROG
+        DAC CDOUTX      /WAS INTERRUPTED, AFTER
+        JMP CDR4                /INITIATING A REREAD.
+LCDRRT  CDRRTN+200000
+        .EJECT
+/CARD READER INTERRUPT SECTION.
+CDRINT  SKP             /CONTROL COMES HERE ON PIC INTERRUPT.
+        JMP CDRAPI      /CONTROL COMES HERE ON API INTERRUPT.
+        DAC CDRAC               /PIC INTERRUPT, SAVE AC.
+        LAC LCION               /GET ION CODE.
+        DAC CDRSW               /SET TO TURN PIC BACK ON AT EXIT.
+        LAC LCIOFC
+        DAC CDIFSW
+        LAC* CDTABL+1   /GET LOCATION ZERO.
+        JMP CDSVPC      /SAVE AS INTERRUPT PC.
+CDRAPI  DAC CDRAC               /API ENTRY, SAVE AC.
+        IORS            /SAVE STATE OF PIC FOR EXIT
+        SMA!CLA
+        LAW     17740   /OFF
+        TAD     LCION   /ON
+        DAC CDRSW               /SET TO RESTORE PIC  AT EXIT.
+        LAC LCISA
+        DAC CDIFSW
+        LAC CDRINT      /GET ENTRY.
+CDSVPC  DAC CDROUT      /SAVE AS RETURN.
+        .IFDEF  NOTGDI
+        CRSI            /SKIP ON COLUMN READY
+        JMP CRDONE      /MAYBE DONE
+        LAC CDCOLC      /COLUMN FLAG, GET CURRENT COUNT.
+        RAL             /PUT OVERFLOW INDICATION IN LINK (0 IF SO).
+        CRRB            /READ COLUMN, TURN OFF FLAG.
+        SZL             /SKIP IF OVERFLOW HAS OCCURRED.
+        .ENDC
+/
+/--------------------CRBB
+/
+        .IFUND  NOTGDI
+        CROC            
+        SPA             /IF ERROR FLAG ON
+        SAD LCHEMP      /ERR,HE,AND CARD DONE FLAG
+        SKP             /YES..NORMAL CONDITION
+        JMP CDRERR
+        RCR
+        SML
+        JMP CR3DUN
+        RAR
+        AND LC7777
+        .ENDC
+/
+/-----
+/
+        DAC* CDIPTR     /OTHERWISE, INSERT THIS COLUMN IN BUFFER.
+        ISZ CDIPTR      /BUMP BUFFER POINTER FOR NEXT TIME.
+        .IFDEF NOTGDI
+        ISZ CDCOLC      /COUNT 80 COLUMNS SERVICE.
+        .ENDC
+CDRNOP  NOP
+CDIRET  LAC CDRSKP      /GET SKIP CODE.
+        DAC CDRINT      /RESTORE ENTRY IN CASE OF API INTERRUPT.
+        LAC CDRAC               /RESTORE AC.
+CDRSW   XX              /ION (IF ENTERED VIA PIC) OR ION OR IOF (IF ENTERED VIA API).
+        DBR
+        XCT .+1
+        JMP* CDROUT
+        .IFDEF  NOTGDI
+CRDONE  CRCD            /CLEAR CARD DONE FLAG
+        .ENDC
+CR3DUN  LAC CDBUFF      /EOF CARD(COLUMN 1=ALL 1'S)?
+        ION             /ALLOW OTHER I/O TO GO ON.
+        XOR LC7777
+        SNA!CLA         /NO
+        JMP CDREOM
+/THE COMPLETE CARD HAS NOW BEEN READ. IT HAS ALSO
+/BEEN DETERMINED THAT THE LAST CARD READ WAS NOT AN END-
+/OF-FILE CARD.
+/GO BACK AND REMOVE BLANKS BEFORE REMAPPING, REMEMBER THAT
+/API AND PIC ARE OFF.
+/
+        LAW -20         /LOOP THROUGH 16(10)X(5) TIMES=80
+        DAC CDCOLC
+        LAC LCDBFE      /LAST LOCATION OF INTERNAL BUFFER.
+        DAC CDIPTR      /END OF LOOP INITIALIZATION
+CDBACK  LAW -5          /LOOK AT 5 WORD SETS FOR BLANKS
+        DAC CDR5CT
+        TAD CDIPTR      /MOVE POINTER BACK 5 WORDS
+        DAC CDIPTR
+        DAC CDTPTR
+        LAC* CDTPTR
+        SZA
+        JMP CDTRAL      /NOT BLANK, GO TO TRANSLATE ROUTINE
+        ISZ CDTPTR      /MOVE POINTER UP 1 WORD
+        ISZ CDR5CT      /HAVE WE LOOKED AT 5 WORDS?
+        JMP .-5         /NO...KEEP GOING
+        ISZ CDCOLC      /HAVE WE LOOKED AT 16 SETS OF 5 WORDS?
+        JMP CDBACK      /NO...GET ANOTHER SET
+        JMP CDTRAL      /YES...CARD IS BLANK.
+        .EJECT
+/BEGINNING OF ABSOLUTE SECTION*******************************************
+/TABLE OF CODES.
+CDTABL  CDTABL+1+200000
+CDABS=.
+        400000          /BLANK
+        710001\7777+1   /9      /THIS TABLE REPRESENTS A SIX-BIT CODE (LEFT-MOST)
+        700002\7777+1   /8      /AND THE 2'S COMPLEMENT OF VALID ASCII
+        670004\7777+1   /7      /CARD PUNCHES (RIGHTMOST 12 BITS). 7777+1 IS
+        .IFUND DEC026
+        420006\7777+1   /"      /ADDED TO THE 12 BIT CARD CODE TO GENERATE ITS
+        .ENDC
+        .IFDEF DEC026
+        340006\7777+1   /(\) BACKSLASH 026 MODE
+        .ENDC
+        660010\7777+1   /6      /(12-BIT) RECIPROCAL BY THE ASSEMBLER.
+        .IFUND DEC026
+        750012\7777+1   /=      /
+        .ENDC
+        .IFDEF DEC026
+        470012\7777+1   /(') APOSTROPHE 026 MODE
+        .ENDC
+        650020\7777+1   /5      /IF THE PUNCHES IN A CARD COLUMN WERE
+        .IFUND DEC026
+        470022\7777+1   /,      /12-1 (A OR BINARY 4400) THE PROGRAM
+        .ENDC
+        .IFDEF DEC026
+        360022\7777+1   /(^) UP-ARROW 026 MODE
+        .ENDC
+        640040\7777+1   /4      /WOULD JUMP HALFWAY INTO THIS TABLE AND
+        000042\7777+1   /@      /PULL OUT A WORD. THE LEFTMOST 6-BITS.
+        630100\7777+1   /3      /WOULD BE STRIPPED OFF AND REPLACED BY 77
+        .IFUND DEC026
+        430102\7777+1   /#      /TO COMPLETE THE NEGATION STARTED AT THE
+        .ENDC
+        .IFDEF DEC026
+        750102\7777+1   /(=) EQUAL SIGN 026 MODE
+        .ENDC
+        620200\7777+1   /2      /ASSEMBLER LEVEL. THIS (NOW 18-BIT) NEGATIVE
+        .IFUND DEC026
+        720202\7777+1   /:      /NUMBER IS ADDED TO THE COLUMN BINARY A 0
+        .ENDC
+        .IFDEF DEC026
+        370202\7777+1   /(_) LEFT ARROW 026 MODE
+        .ENDC
+        610400\7777+1   /1      /RESULT INDICATES A MATCH. A NON ZERO
+        601000\7777+1   /0      /RESULT CAUSES A DECISION WHETHER TO JMP
+        321001\7777+1   /Z      /HALFWAY INTO THE UPPER OR LOWER HALF,
+        311002\7777+1   /Y      /EFFECTIVELY SHRINKING THE TABLE, UNTIL A
+        301004\7777+1   /X      /MATCH IS FOUND.
+        .IFUND DEC026
+        771006\7777+1   /?      /
+        .ENDC
+        .IFDEF DEC026
+        451006\7777+1   /(%) PER CENT SIGN 026 MODE
+        .ENDC
+        271010\7777+1   /W      /WHEN A MATCH OCCURS THE TABLE WORD IS
+        .IFUND DEC026
+        761012\7777+1   />      /REFERENCED AGAIN TO GET THE ASCII
+        .ENDC
+        .IFDEF DEC026
+        431012\7777+1   /(#) NUMBER SIGN 026 MODE
+        .ENDC
+        261020\7777+1   /V      /EQUIVALENT. IN THE EXAMPLE ABOVE
+        .IFUND DEC026
+        371022\7777+1   /RIGHT ARROW    /THE WORD POINTED TO BY A IS (013400).
+        .ENDC
+        .IFDEF DEC026
+        421022\7777+1   /(") DOUBLE QUOTE 026 MODE
+        .ENDC
+        251040\7777+1   /U      /COMPLEMENT THIS NUMBER, CLEAR THE LINK,
+        .IFUND DEC026
+        451042\7777+1   /%      /AND ADD 400000 TO IT. (013400=764377)
+        .ENDC
+        .IFDEF DEC026
+        501042\7777+1   /(()LEFT PAREN 026 MODE
+        .ENDC
+        241100\7777+1   /T      /(764377+400000)=364377 WITH LINK=1.
+        541102\7777+1   /,      /
+        231200\7777+1   /S      /COMPLEMENT THE RESULT (364377=413400)
+        .IFUND DEC026
+        351202\7777+1   /]      /XOR THE LEFTMOST BIT (41300=013400)
+        .ENDC
+        .IFDEF DEC026
+        731202\7777+1   /(;) SEMI COLON 026 MODE
+        .ENDC
+        571400\7777+1   //      /ROTATE THE LINK INTO THE WORD AND
+        552000\7777+1   /-      /STRIP OFF LOW ORDER 11-BITS.
+        222001\7777+1   /R      /RESULT: A=(40400).
+        212002\7777+1   /Q      /THIS RESULT IS SAVED AND SHIFTED LEFT
+        202004\7777+1   /P      /7 TIMES. (404000=000101).
+        .IFUND DEC026
+        342006\7777+1   /\
+        .ENDC
+        .IFDEF DEC026
+        462006\7777+1   /(&) AMPERSAND 026 MODE
+        .ENDC
+        172010\7777+1   /O
+        .IFUND DEC026
+        732012\7777+1   /;
+        .ENDC
+        .IFDEF DEC026
+        762012\7777+1   /(>) GREATER THAN  026 MODE
+        .ENDC
+        162020\7777+1   /N
+        .IFUND DEC026
+        512022\7777+1   /)
+        .ENDC
+        .IFDEF DEC026
+        332022\7777+1   /([) LEFT BRACKET  026 MODE
+        .ENDC
+        152040\7777+1   /M
+        522042\7777+1   /*
+        142100\7777+1   /L
+        442102\7777+1   /$
+        132200\7777+1   /K
+        .IFUND DEC026
+        412202\7777+1   /!
+        .ENDC
+        .IFDEF DEC026
+        722202\7777+1   /(:) COLON  026 MODE
+        .ENDC
+        122400\7777+1   /J
+        .IFUND DEC026
+        464000\7777+1   /&
+        .ENDC
+        .IFDEF DEC026
+        534000\7777+1   /(+) PLUS SIGN  026 MODE
+        .ENDC
+        114001\7777+1   /I
+        104002\7777+1   /H
+        074004\7777+1   /G
+        .IFUND DEC026
+        364006\7777+1   /^
+        .ENDC
+        .IFDEF DEC026
+        414006\7777+1   /(!) EXCLAMATION  026 MODE
+        .ENDC
+        064010\7777+1   /F
+        .IFUND DEC026
+        534012\7777+1   /+
+        .ENDC
+        .IFDEF DEC026
+        744012\7777+1   /(<)  .LESS THAN.  026 MODE
+        .ENDC
+        054020\7777+1   /E
+        .IFUND DEC026
+        504022\7777+1   /(
+        .ENDC
+        .IFDEF DEC026
+        354022\7777+1   /(]) RIGHT BRACKET  026 MODE
+        .ENDC
+        044040\7777+1   /D
+        .IFUND DEC026
+        744042\7777+1   /<
+        .ENDC
+        .IFDEF DEC026
+        514042\7777+1   /()) RIGHT PAREN  026 MODE
+        .ENDC
+        034100\7777+1   /C
+        564102\7777+1   /.
+        024200\7777+1   /B
+        .IFUND DEC026
+        334202\7777+1   /[
+        .ENDC
+        .IFDEF DEC026
+        774202\7777+1   /(?) QUESTION MARK  026 MODE
+        .ENDC
+        014400\7777+1   /A
+CDTLN1  .-1-CDTABL/2
+LC44    44
+LKSF    KSF
+LJMPXT  JMP     .EXITZ
+LBCHOT  BCHOUT
+CDCALP  0
+CDARGP  0
+CDRALT  4402
+LC200   2000
+LC4     4
+LC3     3
+LC7777  7777
+LC6400  64000
+LC20    20
+LC60    60
+LCION   ION
+LCIOFC  IOF
+LCISA   ISA
+LCRAIS  400040
+L70S    700000
+LC57S   77777
+LCHEMP  600002
+CDROUT
+CDBUFF  .BLOCK 120
+CDWPC
+CDDTPT
+CDTPTR
+CDR5CT
+CDRVAL
+CDWDSV  
+        .IFUND  NOTGDI
+CDRWD1          /LOW ORDER 5/7 ASCII BUILDER
+CDRWD2          /HIGH "     "    "      "
+CDRWD3          /7-LEFT MOST BITS=1 CARD COLUMN
+CDRAC
+        .ENDC
+CDEND=.
+        .EJECT
+        .IFDEF  PDP9
+/
+/339 SYSTEM
+/
+        .LOC .&777000+1000
+D=.
+VC38TA=.
+VC38TB=.+10
+/
+/CHARACTER DISPATCH TABLE AND DRAWING ROUTINES
+        5400    /CHARACTER CODE 00 - SET CASE BIT
+        C101-D  /CHARACTER CODE 01 - A
+        C102-D  /B
+        C103-D  /C
+        C104-D  /D
+        C105-D  /E
+        C106-D  /F
+        C107-D  /G
+        C110-D  /H
+        C111-D  /I
+        C112-D  /J
+        C113-D  /K
+        C114-D  /L
+        C115-D  /M
+        C116-D  /N
+        C117-D  /O
+        C120-D  /P
+        C121-D  /Q
+        C122-D  /R
+        C123-D  /S
+        C124-D  /T
+        C125-D  /U
+        C126-D  /V
+        C127-D  /W
+        C130-D  /X
+        C131-D  /Y
+        C132-D  /Z
+        C133-D  /[
+        C134-D  /\
+        C135-D  /]
+        C136-D  /^
+        C137-D  /_
+        C040-D+2000     /SPACE
+        C041-D  /!
+        C042-D  /"
+        C043-D  /#
+        6100    /CR
+        C012-D+2000     /LF (SHORT VECTOR MODE)
+        6040    /ESCAPE TO CONTROL STATE
+        C047-D  /'
+        C050-D  /(
+        C051-D  /)
+        C052-D  /*
+        C053-D  /+
+        C054-D  /,
+        C055-D  /-
+        C056-D  /.
+        C057-D  //
+        C060-D  /0
+        C061-D  /1
+        C062-D  /2
+        C063-D  /3
+        C064-D  /4
+        C065-D  /5
+        C066-D  /6
+        C067-D  /7
+        C070-D  /8
+        C071-D  /9
+        C072-D  /:
+        C073-D  /;
+        C074-D  /<
+        C075-D  /=
+        C076-D  />
+        C077-D  /?
+/ UPPER CASE CHARACTERS
+        5000    /CLEAR CASE BIT
+        C100-D  /@
+        C044-D  /$
+        C045-D  /%
+        C046-D  /&
+        6100    /CR
+        C012-D+2000     /LF
+        6040    /ESCAPE
+        4555    /SC1 LPOF INT 5
+        6020    /COUNT SCALE UP
+        6030    /COUNT SCALE DOWN
+        6004    /COUNT INT. UP
+        6006    /COUNT INT DOWN
+        6400    /ENTER 6-BIT CODE MODE
+        6600    /ENTER 7-BIT CODEMODE
+        .EJECT
+/
+/CHARACTER ROUTINES
+C012    3140
+C040    47
+        1762;   1272;   5250;   7616;   6630;   0
+C041    1050; 1272; 6237; 3600  /!
+C042    3251; 6210; 5066; 3706  /"
+C043    5062; 5412; 5250; 6210; 5066; 5016
+        5654; 6620; 0   /#
+C044    2772;   7272;   6723;   6556;   5711
+        6756;   5515;   6330;   3007
+C045    5271;   5124;   6456;   5017;   6754
+        5117;   1007
+C047    3250; 5162; 3736; 0     /'
+C046    1050; 1051; 7451; 1454; 5150; 5214; 5461; 5660
+        3617; 0700      /&
+C050    3132;   1210;   7566;   6730;   0000
+C051    1671;   6263;   3727;   0700
+C052    5212; 5257; 7134; 5457; 3056; 5557; 1700  /*
+C053    1710;   7264;   2062;   2660;   3702
+C054    5751;   5230;   2702
+C055    3270;   6027;   0600
+C056    6052;   5430;   2006
+C057    1571;   6137;   0600
+C060    7262;   5160;   5776;   5655;   6414
+        5411;   7111;   5137;   2507
+C061    1470;   5372;   6255;   3717;   2701
+C062    1571;   6152;   5364;   5536;   2670
+        5020;   0000
+C063    7051;   5253;   5420;   6253;   6455
+        3656;   3731;   0700
+C064    2050;   7272;   7560;   1060;   2706
+C065    5257;   6051;   5253;   7472;   7050
+        3726;   0600
+C066    7270;   1152;   5364;   5556;   3616
+        7051;   5227;   0000
+C067    1662;   7151;   5274;   5437;   3700
+C070    6212;   6251;   6057;   5655;   6436
+        1470;   5152;   2700
+C071    5257;   6051;   7252;   5364;   5556
+        5760;   3700
+C072    2050;   2252;   3700
+C073    5751;   5212;   5237;   1000
+C074    3010;   7361;   2726;   1700
+C075    1332;   7060;   2534;   7060;   2700
+C076    7163;   3717;   1700
+C077    3262; 5160; 5765; 5616; 5630; 0 /?
+C100    3064; 5372; 5160; 5776; 5453; 5251; 3706        /@
+C101    1672;   7251;   6057;   7666;   2274
+        3721;   0700
+C102    1672;   7252;   7057;   5655;   6430
+        6655;   6430;   2000
+C103    7262;   5160;   5735;   1557;   6051
+        3006
+C104    7272;   7057;   7656;   5574;   3030
+        0000
+C105    7272;   7035;   6035;   7060;   2000
+C106    7272;   7050;   3514;   6035;   5030
+        3000
+C107    7262;   5160;   5725;   1470;   6655
+        6430;   2000
+C110    1672;   7252;   3670;   3250;   7676
+        2000
+C111    1070;   5372;   2370;   5537;   1706
+C112    5257;   6051;   7262;   2736;   700
+C113    1672;   7252;   3127;   7524;   7757
+        2000
+C114    7272;   3626;   5670;   5020;   0000
+C115    1672;   7252;   6761;   7676;   2000
+C116    1672;   7252;   7750;   7236;   7620
+        0000
+C117    7262;   5160;   5776;   5655;   6430
+        2000
+C120    1672;   7252;   7057;   5655;   6437
+        2000
+C121    7262;   5160;   5776;   3477;   1364
+        2051;   2701
+C122    1672;   7252;   7057;   5655;   6477
+        2000
+C123    5257;   6051;   5253;   6453;   5251
+        6057;   3716;   0600
+C124    3222;   1270;   6024;   7676;   3000
+C125    7272;   3050;   7666;   5564;   3020
+        0000
+C126    1272;   6230;   5076;   1075;   5337
+        2100
+C127    7272;   3050;   7666;   5553;   5215
+        5630;   2000
+C130    1662;   7151;   5234;   5456;   5717
+        6756;   2000
+C131    1050;   7263;   5230;   5010;   6537
+        700
+C132    5271;   5152;   7454;   2657;   1050
+        2555;   7050;   2000
+C133    7024;   7272;   6037;   2607
+C134    3252; 7757; 1000        /\
+C135    7072;   7264;   3727;   0700
+C136    3252; 6167; 7457; 7630; 0       /^
+C137    3073; 6176; 5150; 2706  /_
+/
+VC38TE=.
+        .LOC .+40
+        .ENDC
+        .EJECT
+/MONITOR INITIALIZATION
+.KM9PT=.
+        .IFDEF  PDP15
+        HLT!SKP
+        SKP
+        JMP     MLCORE
+        LAC     .KM9PT
+        XOR     .SCOM
+        AND     (60000
+        XOR     .SCOM
+        DAC     .SCOM
+MLCORE=.
+        .ENDC
+        JMS CLEAR
+        LAC .SCOM
+        AND (60000
+        DAC BANKBT              /GET HIGHEST BANK
+        .IFDEF  PDP9
+        LAC (EEM                /INITIALIZE LOWER CORE
+        DAC 1
+        LAC (JMP .IOSK
+        DAC 2
+        .ENDC
+        .IFUND  PDP9
+        LAC     (JMP .IOSK
+        DAC     1
+        .ENDC
+        LAC (CALER              /CAL* .ERROR
+        DAC 20
+        LAC (JMP CAL9   /CAL HANDLER
+        DAC 21
+        LAC .LDIAG      /ERROR ROUTINE(JMP .DIAG)
+        DAC 4
+        LAC .SCOM+4
+        AND (400000
+        DAC LEVEL4
+        LAC BOOTAD              /INITIALIZE BANK BITS ON
+        XOR BANKBT              /VARIOUS CONSTANTS
+        DAC BOOTAD
+        LAC .SCOM+3
+        XOR BANKBT
+        DAC .SCOM+3
+        LAC .DAT-7
+        XOR BANKBT
+        DAC .DAT-7
+        LAC .DTBLK
+        XOR BANKBT
+        DAC .DTBLK
+        LAC .DTCA
+        XOR BANKBT
+        DAC .DTCA
+        LAC .DTWC
+        XOR BANKBT
+        DAC .DTWC
+        LAC .DTOUT
+        XOR BANKBT
+        DAC .DTOUT
+        LAC .DSTOP
+        XOR BANKBT
+        DAC .DSTOP
+        LAC .DSTOX
+        XOR BANKBT
+        DAC .DSTOX
+        LAC .DTSRC
+        XOR BANKBT
+        DAC .DTSRC
+        LAC .DTBEG
+        XOR BANKBT
+        DAC .DTBEG
+        LAC SSYSLD
+        XOR BANKBT
+        DAC SSYSLD
+        LAC SYSTAR
+        XOR BANKBT
+        DAC SYSTAR
+        .IFDEF  PDP15
+        LAC     LST4TH
+        XOR     BANKBT
+        DAC     LST4TH
+        TAD     (1
+        DAC     LST3RD
+        TAD     (1
+        DAC     LST2ND
+        LAC*    LST2ND
+        AND     (400000
+        SZA
+        DAC     LEVEL4
+        .ENDC
+        LAC STOPER
+        XOR BANKBT
+        DAC STOPER
+        DAC BSTOPR
+        LAC .SCOM+4
+        XOR (40000      /NON-RES KM9 IN CORE
+        DAC .SCOM+4
+/GO GET SKIP CHAIN 
+        LAC SKPBLK              /BLOCK NO.
+        DAC* .DTBLK
+        LAC SKPSTR              /CORE AREA
+        .IFDEF  PDP15
+        ISZ     SKPSTR
+        .ENDC
+        DAC* .DTCA
+        LAW -400                /CORE SIZE
+        DAC* .DTWC
+        LAC UNITNO
+        DAC* .DTSRC
+        LAC (NXTSK1             /RETURN
+        DAC .SCOM+5
+        LAC (DEVNRD             /IF ERROR GO TO
+        DAC* .DSTOX             /.DIAG IN RESIDENT-MONITOR
+        LAC (JMP* DTSTOP
+        DAC* .DSTOP
+        LAC .DTBEG
+        DAC .MED
+        JMP* .DTBEG             /GET BLOCK
+        .EJECT
+/.IOSK AND API CHANNEL GENERATION
+NXTSK1=.
+        .IFDEF  PDP15
+        NOP
+        .ENDC
+        CAF
+        .IFDEF
+        LAC     (ENDTTY-1
+        DAC     12
+        LAC*    SKPSTR
+        RCL
+        TAD*    SKPSTR
+        TAD     (1
+        TAD     .SCOM+1
+        DAC     KLCNT           /ADDRESS OF ERR
+        DAC*    12
+        TAD     (4
+        DAC     TVCNT           /FIRST TRANSVER VECTOR ADDRESS
+        LAC*    SKPSTR
+        CMA
+        TAD     (1
+        DAC*    SKPSTR          /2'S COMP. OF # OF SKIPS
+        LAC     SKPSTR
+        DAC     10
+SKPP1   LAC     KLCNT
+        DAC*    TVCNT           /PUT ERR IN TRANSVER VECTOR
+        LAC*    10              /GET NEXT SKIP
+        SMA!CLL                 /NEGATIVE SKIPS ARE POSITIVE
+        CMA!STL
+        DAC*    12                      /PUT SKIP IN CHAIN
+        SAD     (CLSF                   /CHECK FOR SPECIAL SKIPS
+        LAC     (CLKPIC
+        SAD     (KSF
+        LAC     (TIINT
+        SAD     (TSF
+        LAC     (TOINT
+        SMA                             /NEGATIVE VALUE MEANS NOT SPECIAL SKIP
+        JMP     SKPP3
+        LAC     TVCNT
+        XOR     (20000                  /ADD INDIRECT BIT
+        ISZ     TVCNT                   /BUMP POINTER TO TRANSFER VEC
+SKPP3   XOR     (JMP                    /FORM JMP INSTRUCTION
+        DAC*    TVCNT                   /STORE TEMPORARILY
+        SZL
+        JMP     SKPP2
+        LAC     (SKP                    /LINK 0 IF REGULAR SKIP
+        DAC*    12
+SKPP2   LAC*    TVCNT                   /GET JMP INSTRUCTION
+        DAC*    12
+        SNL
+        JMP     SKPP4
+        LAC     (NOP                    /LINK 1 IF NEGATIVE SKIP
+        DAC*    12
+SKPP4   ISZ*    SKPSTR                  /COUNT SKIPS
+        JMP     SKPP1                   /MORE LEFT
+        LAC     (IORS                   /PUT IN END OF SKIP CHAIN
+        DAC*    12
+        LAC     (DAC .MED
+        DAC*    12
+        LAW     3
+        DAC*    12
+        LAC     (JMP .MED+1
+        DAC*    12
+        .ENDC
+        .IFUND  PDP15
+        LAC SKPSTR              /START OF BUFFER-1
+        DAC 10
+        DAC 11
+        LAC (ENDTTY-1           /START OF SKIP CHAIN
+        DAC 12
+        DZM TVCNT                       /NONE INITIALLY
+NXTSK   LAC* 10         /GET SKIP CHAIN REG
+        AND (760000
+        SAD (JMP*
+        ISZ TVCNT               /ADD 1 IF JMP*
+        LAC* 11         /GET SAME REG AGAIN
+        SAD (JMP .MED+1 /IS IT LAST (JMP .MED+1)
+        JMP LSTONE              /IF LAST ONE
+        DAC* 12         /NOT LAST - BUILD SKIP CHAIN
+        JMP NXTSK               /TRY NEXT REG
+LSTONE  DAC* 12         /PUT LAST INTO SKIP CHAIN
+        LAC TVCNT                       /NO. OF T.V.
+        CMA
+        TAD (1
+        DAC TVCNT                       /2'S COMP
+        LAC* 10         /PUT T.V.S AFTER SKIP CHAIN
+        DAC* 12
+        ISZ TVCNT               /ANY MORE
+        JMP .-3         /NEXT TRANSFER VECTOR
+        .ENDC
+        LAW -34         /SETUP ALL API CHANNEL REGS
+        DAC KLCNT
+        LAC (43
+        DAC 11
+        LAC (JMP* ERRLOC
+        DAC* 11
+        ISZ KLCNT                       /FOR ALL HARDWARE
+        JMP .-2
+        LAC (JMS* CLKTV         /CLOCK (EXCEPTION)
+        DAC 51
+        LAC (JMS* .SCOM+12              /FOR SOFTWARE LEVELS
+        DAC 40
+        TAD (1
+        DAC 41
+        TAD (1
+        DAC 42
+        TAD (1
+        DAC 43
+        .IFUND  PDP15
+        LAC 12          /COMPUTE 1ST FREE REGISTER
+        TAD (1
+        .ENDC
+        .IFDEF  PDP15
+        LAC     TVCNT
+        .ENDC
+        DAC .SCOM+1             /PUT IN .SCOM TABLE
+        DAC .SCOM+2
+        .IFUND  PDP15
+        LAW -5          /COMPUTE CORE SIZE FOR ^O
+        TAD .DSTOP              /AND GET COMMANDS
+        TAD (3
+        CMA
+        .ENDC
+        .IFDEF  PDP15
+        LAC     KM9SZE
+        XOR     BANKBT
+        CMA
+        .ENDC
+        DAC KM9SZE
+        .IFDEF  PDP15
+        LAC     SKPSTR
+        TAD     (51             /LOCATION 51 IN SKPBLK CONTAINS POINTER
+        DAC     TVCNT           /TO FIRST OF COMMAND TABLE ENTRIES
+        LAC*    TVCNT
+        TAD     SKPSTR
+        TAD     (-1
+        DAC     10              /START OF SEARCH FOR COMMAND TABLE
+        LAC     (PRGCM1-1       /START OF KM9-15 COMMAND TABLE
+        DAC     11
+CMT1    LAC*    10              /GET NEXT COMMAND
+        SNA
+        LAC     (500000 /USE .SIXBT (E) TO SIGNIFY EMPTY ENTRY
+        DAC*    11              /STORE AWAY FIRST 3 CHARACTERS
+        AND     (77             /IS THE LAST CHARACTER NULL
+        SNA!CLL
+        STL                     /REMEMBER IF NEXT WORD NEEDED
+        LAC*    10
+        SZL
+        SKP!CLA         /NOT NEEDED
+        DAC*    11              /NEEDED
+        AND     (77
+        SZA
+        DZM*    11              /THIRD WORD NEEDED
+        LAC*    10              /PUT SIGN BIT INTO REQUEST COMMAND TABLE
+        XOR*    REQST2
+        AND     (XCT
+        XOR*    REQST2
+        DAC*    REQST2
+        ISZ     REQST2          /BUMP REQUEST TABLE POINTER
+        ISZ     CMCOU           /24 COMMANDS (OCTAL)
+        JMP     CMT1            /GET NEXT COMMAND
+        .ENDC
+        .EJECT
+/.IOTAB GENERATION
+        LAC .IOTAB      /SET UP TO LOAD I/O BLOCK
+        DAC* .DTCA
+        TAD (1
+        DAC .IOTAB
+        LAC IOBLK
+        DAC* .DTBLK
+        LAC (.+3
+        DAC .SCOM+5
+        JMP* .DTBEG
+        .IFDEF  PDP15
+        NOP
+        .ENDC
+        LAC* .IOTAB     /RETURN HERE
+        CMA
+        TAD (1
+        .IFUND  PDP15
+        DAC TVCNT
+        RCL
+        TAD TVCNT
+        .ENDC
+        .IFDEF  PDP15
+        RCL
+        .ENDC
+        TAD (1
+        TAD .IOTAB
+        DAC TVCNT               /ADDRESS OF .SYSDV
+        LAC* TVCNT      /GET SYSTEM DEVICE HANDLER CODE
+        DAC SYSDEV
+/
+/SET UP FOR TELETYPE TABING
+/
+        .IFDEF  PDP15
+        LAC*    LST2ND
+        AND     (100000
+        SZA!CLL
+        JMP     KLX9
+        .ENDC
+        LAC .SCOM+4
+KLX8    RAL; RTL                /LINK = TTY TYPE
+                        /0 = 33
+                        /1 = 35/37
+KLX9    LAC (SAD TTY011
+        SZL
+        LAC (SKP
+        DAC TT35N1
+        LAC (JMS TABOUT
+        SZL
+        LAC (JMS TTOSVC
+        DAC TT35N2
+        .EJECT
+/
+/.SCOM+20 SET UP
+/
+        .IFDEF  PDP15
+KLX7    LAC*    LST2ND
+        AND     TTEXMD
+        SZA!RAL
+        DAC     .SCOM+20
+        .ENDC
+        .EJECT
+/
+/.SETUP FOR SPECIAL SKIP IOTS
+/
+/NOTE: THE ERROR ROUTINE FOR .SETUP IS MODIFIED TO
+/       IGNORE THE .SETUP CALL IF THE SKIP CANNOT BE FOUND
+/
+        LAC (JMP .+6
+        DAC SETER5
+        CAL
+        16
+        MPSNE
+        NEMERR
+        LAC (JMP .+6
+        DAC SETER5
+        CAL
+        16
+        MPSK
+        MPVERR
+        LAC (JMP .+6
+        DAC SETER5
+        CAL 53
+        16
+        SPE
+        MPEERR
+        LAC (JMP .+6
+        DAC SETER5
+        CAL 52
+        16
+        SPFAL
+        PFERR
+/
+/RESTORE THE NORMAL .SETUP ERROR ROUTINE
+/
+        LAW 5
+        DAC SETER5
+        .EJECT
+/
+/ROUTINE TO SETUP BATCH PROCESSOR
+/
+        LAC* STOPER
+        SMA!RTL
+        JMP .KLIST      /NO BATCH MODE
+        RAL
+        LAC APR         /USE PR
+        SZL
+        LAC ACD         /USE CD
+        DAC NOTPR               /SET TO RIGHT DEVICE
+        XOR BTCH                /DV*
+        DAC BTCH
+        LAC* STOPER
+        AND (200000
+        SNA!CLA!CMA
+        DAC BCHDAT      /SET NON-PRINT BEFORE RELOCATION
+        LAC SPR                 /USE PR
+        SZL
+        LAC SCD                 /USE CD
+        DAC BCHSIX              /SET TO RIGHT DEVICE
+        JMS MOVE                /MOVE BATCH ITSELF
+        BCD-1
+        BCDABS-BCD\777777+1
+        BCDABS-1
+        BCDEND-BCDABS\777777+1
+        LAC BCHADR
+        XOR (200000
+        DAC CTLC                /SETUP ^C
+        DAC CTLCX
+        LAC* STOPER
+        AND (100000
+        SZA
+        JMP DATL1
+        JMS MOVE                /MOVE PR AS BATCH DEVICE
+        PR-1
+        PRABS-PR\777777+1
+        PRABS-1
+        PREND-PRABS\777777+1
+        JMP DATL2
+DATL1   JMS MOVE                /MOVE CD AS BATCH DEVICE
+        CD-1
+        CDABS-CD\777777+1
+        CDABS-1
+        CDEND-CDABS\777777+1
+DATL2   LAC BCHADR
+        TAD (1
+        DAC .DAT-2      /SETUP DATSLOT
+        LAC (.EXITZ+400000      /^T SET UP
+        DAC KLTOC
+        LAC (JMP .EXITZ /.IOPS ERROR EXIT
+        DAC BCHOUT
+        DAC     EXITLT
+        LAC* STOPER
+        AND (200000
+        SNA!CLA
+        CMA             /ZERO=SEARCH FOR $JOB
+        DAC BATCH               /BATCH SWITCH
+        LAC (577777
+        AND* STOPER
+        DAC* STOPER     /CLEAR JOB READ SWITCH
+        LAC (.DAT-15
+        DAC KLWD1
+        LAW -26         /NO. OF .DATS INCLUDING 0
+        DAC KLWD2
+DATLOP  LAC* KLWD1      /GET .DAT ENTRY
+        AND (77700
+        SZA
+        JMP DATELP      /NOT NUMBER
+        LAC* KLWD1      /GET NUMBER
+        AND (77
+        .IFUND  PDP15
+        DAC KLWD3               /SAVE
+        RCL
+        TAD KLWD3               /TIMES 3
+        .ENDC
+        .IFDEF  PDP15
+        RCL
+        .ENDC
+        TAD .IOTAB
+        TAD (1
+        DAC KLWD3               /POINTS TO DEV HANDLER NAME
+        .IFUND  PDP15
+        LAW 17760
+        .ENDC
+        .IFDEF  PDP15
+        LAW     17700
+        .ENDC
+        AND* KLWD3
+        SAD NOTPR
+        SKP
+        JMP DATELP
+        LAC .DAT-2
+        DAC* KLWD1      /SET UP .DAT SLOT
+DATELP  ISZ KLWD1
+        ISZ KLWD2
+        JMP DATLOP      /DO NEXT .DAT SLOT
+        JMP .KLIST
+        .EJECT
+/
+/.SYSLD INITIALIZATION ROUTINE
+/
+SQJMP=.
+        .IFDEF  PDP15
+        NOP
+        .ENDC
+        LAC .T1
+        DAC .SCOM+5     /RESTORE PROG CODE
+        LAC .T4
+        DAC* .SCOM+3    /RESTORE .IOTAB SIZE
+        CAF
+        LAC LEVEL4
+        ISA
+        ION
+        LAC JMP.TL      /JMP.T1 LITERAL FOR .SYSLD
+        JMP* .+1
+SSYSLD  .SYSLD
+        .EJECT
+/KEYBOARD LISTENER
+.KLIST  CLOF
+        .IFDEF  PDP9
+CFD=701601
+        CFD             /FOR 339 SINCE CAF DOESNT STOP IT
+        .ENDC
+        CAF
+        LAC LEVEL4              /API ON
+        ISA
+        ION
+        CAL+776         /INIT TTI
+        1
+        KLOKM4          /FOR ^P
+        0
+        CAL+1775
+        1
+KLTOC   .EXITZ+200000   /BIT 1=1 SET UP ^C RETURN
+        0
+        JMS TYPE                /TYPE OUT MONITOR
+        KLBUF2-2
+KLOKM4  CAL+1775                /INIT TTO
+        1
+CTLC    200000+.EXITZ   /FOR ^C WITH .KM9 IN CORE
+        0
+KLOK    JMS TYPE                /TYPE $
+        KLBUF3-2
+KLWAIT  CAL+2776                /READ TTI
+        10
+        KLBUFF
+        -120
+        LAC (KLBUFF+2   /SET UP GET ROUTINE
+        DAC KLGETP              /KLGET POINTER
+        LAW -1
+        DAC KLGET5
+        CAL+776         /WAIT UNTIL FULL
+        12
+        JMP .MCD
+FLUSH   LAC* STOPER
+        SMA
+        JMP KLOK                /NON-BATCH PROCESS
+        JMP .EXITZ      /BATCH MODE IN OPERATION
+        .EJECT
+/ERROR ROUTINES
+KLWHAT  JMS MPRINT              /WRITE WHAT 
+        KLBUF1
+        JMP FLUSH               /NEXT MESSAGE
+/ILLEGAL DEVICE
+KLILLD  JMS MPRINT
+        KLBUF4
+        JMP FLUSH
+/ILLEGAL UNIT NO.
+KLBADU  JMS MPRINT
+        KLBUFA
+        JMP FLUSH
+/BAD START ADDRESS
+KLBSTR  ION
+        LAC LEVEL4
+        ISA
+        JMS MPRINT
+        KLBUFB
+        JMP FLUSH
+/ILLEGAL .DAT SLOT
+KLBDAT  JMS MPRINT
+        KLBUF5
+        JMP FLUSH
+/SYSTEM DEVICE ERROR
+KLNSEL  CAF             /CLEAR SYSTEM DEVICE GO BIT
+        ION             /RESTORE PIC
+        LAC LEVEL4
+        ISA             /RESTORE API
+        LAC (DEVNRD             /RESTORE BOOTSTRAP
+        DAC* .DSTOX
+        JMS MPRINT
+        KLBUFC
+        JMP FLUSH
+/ILLEGAL PROGRAM NAME
+KLBNAM  JMS MPRINT
+        KLBUF6
+        JMP FLUSH
+/ILLEGAL MODIFICATIONS
+KLNMOD  JMS MPRINT
+        KLBUF7
+        JMP FLUSH
+/BAD COMMAND IN BATCH MODE
+KLBBCM  JMS MPRINT
+        KLBUFH
+        JMP FLUSH
+        .EJECT
+/TYPE SUBROUTINE
+/CALLING SEQUENCE:
+/       JMS TYPE
+/       BUFFER ADDRESS
+/       (RETURN)
+TYPE    0
+        LAC* TYPE               /GET BUFFER ADDRESS
+        DAC .+3
+        CAL+2775
+        11
+        XX
+        -60
+        CAL+775
+        12
+        ISZ TYPE                /TO RETURN
+        JMP* TYPE
+/
+/COMMAND DECODER
+/
+.MCD    LAC BATCH               /CHECK FOR $JOB IF BATCH ON
+        SNA
+        JMP .MCD1
+        LAC (222251
+        SAD KLBUFF+2
+        SKP
+        JMP KLWAIT      /NOT $JOB, DONT PRINT $
+        DZM     BATCH           /CLEAR SEARCH FOR $JOB
+        JMP     KLOK            /PRINT $ FOR NEXT COMMAND
+.MCD1   LAC (12         /DUMMY LINEFEED
+        DAC KLCHAR      /WILL CAUSE LEADING LF+BLNKS TO BE IGNORED
+        JMS KLPGSH      /GET COMMAND
+        LAC KLCOM
+        SNA
+        JMP KLOK                        /BYPASS IF NONE
+        JMS KLTABL              /SEE IF LEGAL COMMAND
+        FULCMD
+        CMDISP
+          JMP KLWHAT
+        LAC KLCOMP
+        DAC TVCNT
+        LAC* KLCOMP             /GET PROCESSING ROUTINE ADDRESS
+          DAC KLCOMP
+        LAC* STOPER     /BATCH ON?
+        SMA
+        .IFDEF  PDP9
+        JMP KOMTST      /NO - TEST FOR 339
+        .ENDC
+        .IFUND  PDP9
+        JMP*    KLCOMP
+        .ENDC
+        LAC KLCOMP      /YES - TEST FOR LEGAL COMMAND
+        RAL
+        SPA
+        JMP KLBBCM
+        .IFUND  PDP9
+        JMP*    KLCOMP
+        .ENDC
+        .IFDEF  PDP9
+KOMTST  LAC TVCNT
+        AND (77777
+        TAD (-PLOADC
+        SPA             /PROGRAM LOAD ?
+        JMP* KLCOMP     /NO
+        LAC .SCOM+4     /YES
+        AND (30000
+        SNA             /339 SYSTEM LOAD
+        JMP* KLCOMP     /NO
+        LAW 7777                /YES
+        AND .SCOM+4
+        XOR (10000      /SET 339 ON
+        DAC .SCOM+4
+        DZM VCPONT      /DEFAULT IS NO VC38
+        AND (20000
+        SNA!CLA         /VC38 TABLE
+        JMP PDONLY      /NO
+        LAC .SCOM+2
+        DAC PDPONT      /PUSH DOWN POINTER
+        AND (777000
+        TAD (1000               /MUST BE MOD(1000)
+        DAC .SCOM+2
+        DAC VCPONT      /SAVE STARTING ADDRESS
+        CMA
+        TAD (1
+        TAD PDPONT
+        TAD (30         /DEFAULT SIZE OF PDL
+        SPA!CLA
+        LAC PDPONT      /WILL FIT BELOW VC38 TABLE
+        DAC PDPONT
+        JMS MOVE                /MOVE VC38 CHARACTER TABLE
+        VC38TA-1
+        VC38TB-VC38TA\777777+1
+        VC38TB-1
+        VC38TE-VC38TB\777777+1
+        LAC PDPONT
+PDONLY  SZA             /PDL BELOW VC38?
+        JMP FITSIN              /YES
+        LAC .SCOM+2     /NO
+        DAC PDPONT
+        TAD (30
+        DAC .SCOM+2     /UPDATE FREE POINTER
+        DAC .SCOM+1
+FITSIN  LAC VCPONT      /POINTER TO VC38
+        DAC* PDPONT
+        LAC PDPONT
+        DAC .SCOM+12    /PUT IN LEVEL 4 TV
+        JMP* KLCOMP             / NOW GO LOAD
+        .ENDC
+        .EJECT
+/TABLE SEARCH ROUTINE
+/         KLCNT=TABLE SIZE
+/         KLCOMP=TABLE START
+/         KLCOM AND KLCOM+1 CONTAIN 5/7 PAIR
+KLTABS    0                     /TABLE SEARCH
+KLNXC     LAC* KLCOMP           /GET COMMAND
+          SAD KLCOM
+        JMP KLCOMG              /1CT 3 CHARS OK
+          LAC KLCOMP
+          TAD (3
+          DAC KLCOMP
+KLNXTC    ISZ KLCNT
+          JMP KLNXC             /TRY NEXT COMMAND
+          JMP* KLTABS           /ILLEGAL COMMAND
+KLCOMG    ISZ KLCOMP
+        LAC* KLCOMP             /GET LAST PART OF COMMAND
+          ISZ KLCOMP
+          SAD KLCOM+1
+          JMP .+3
+          ISZ KLCOMP
+          JMP KLNXTC /NOT RIGHT ONE
+          ISZ KLTABS
+          JMP* KLTABS           /GOOD - EXIT
+        .EJECT
+/
+/TABLE SEARCH SUBROUTINE
+/       JMS KLTABL
+/       TAB1            /ADDRESS OF TABLE OF COMMANDS
+/       TAB2            /ADDRESS OF DISPATCH ADDRESS (&SIZE)
+/       (RETURN)                /BAD COMMAND
+/       (RETURN)                /GOOD COMMAND
+/
+KLTABL  0
+        LAC* KLTABL     /GET COMMAND ADDRESS
+        ISZ KLTABL      /BUMP TO NEXT ARG
+        DAC KLDIRF      /SAVE IN SIXBT UNPACK
+        LAC* KLTABL     /GET DISPATCH ADDRESS
+        ISZ KLTABL      /BUMP TO RETURN
+        DAC KLCOMP      /SAVE
+        LAC* KLCOMP     /GET TABLE SIZE
+        ISZ KLCOMP
+        DAC KLCNTT      /SAVE SIZE FOR # OF ENTRIES
+        DAC SINGOK              /ACCEPT SINGLE LETTER COMMANDS
+        DZM KLPOS               /CLEAR POSITION INDICATOR
+NEXTCM  LAC (KLCOM2             /INITIALIZE PACK
+        DAC KLPUTP
+        DZM KL57
+        DZM SIXROS              /DON'T MAKE RO INTO SPACE
+        DZM KLCOM2              /CLEAR SECONDARY COMMAND STORAGE
+        DZM KLCOM2+1
+        DZM KLCOM2+2
+        DZM KLCOM2+3
+        LAW -1          /INITIALIZE UNPACK
+        DAC KLCNT
+NXTCHR  JMS KLFSIX      /GET CHARACTER
+        SNA
+        JMP PCKDON      /ALL DONE PACKING
+        JMS KLPUT               /PACK INTO KLCOM2
+        JMP NXTCHR
+PCKDON  LAC KLCOM
+        SAD KLCOM2      /TEST WD 1
+        SKP
+        JMP NSAME
+        LAC KLCOM+1
+        SAD KLCOM2+1    /TEST WD2
+        SKP
+        JMP NSAME
+        LAC KLCOM+2
+        SAD KLCOM2+2    /TEST WD3
+        SKP
+        JMP NSAME
+        LAC KLCOM+3
+        SAD KLCOM2+3    /TEST WD4
+        JMP SAME                        /GOOD MATCH
+NSAME   LAC SINGOK
+        SNA
+        JMP NXNSAM              /NO SINGLE LETTER COMMANDS
+        LAC KLCOM2
+        AND (774000     /GET 1ST CHAR
+        SNA
+        DZM SINGOK              /SET FOR FULL WORD COMMANDS
+        SAD KLCOM
+        JMP SAME                /GOOD MATCH
+NXNSAM  ISZ KLPOS
+        ISZ KLCNTT              /SKIP IF NO MORE COMMANDS
+        JMP NEXTCM      /TRY NEXT COMMAND
+        JMP* KLTABL     /EXIT-BAD
+SAME    LAC KLCOMP
+        TAD KLPOS
+        DAC KLCOMP
+        ISZ KLTABL      /BUMP TO GOOD EXIT
+        LAC* KLCOMP     /DISPATCH ADR IN AC
+        JMP* KLTABL     /EXIT-GOOD
+        .EJECT
+/COMMAND TABLE
+/NOTE: EACH COMMAND TERMINATED BY NULL
+FULCMD  .SIXBT  /LOG@/
+        .SIXBT  /SCOM@/
+        .SIXBT  /INSTRUCT@/
+        .SIXBT  /REQUEST@/
+        .SIXBT  /ASSIGN@/
+        .SIXBT  /DIRECT@/
+        .SIXBT  /QDUMP@/
+        .SIXBT  /HALT@/
+        .SIXBT  /GET@/
+        .SIXBT  /NEWDIR@/
+        .IFDEF  PDP15
+        .SIXBT  /33TTY@/
+        .SIXBT  /X4K@/
+        .ENDC
+        .SIXBT  /API@/
+        .SIXBT  /BATCH@/
+        .IFDEF  PDP9
+        .SIXBT  /VC38@/
+        .SIXBT  /339@/
+        .ENDC
+        .SIXBT  /CHANNEL@/
+PRGCMD  .SIXBT  /EXECUTE@/
+        .SIXBT  /@/
+        .SIXBT  /FOCAL@/
+        .SIXBT  /8TRAN@/
+        .IFUND  PDP15
+        .SIXBT  /SRCCOM@/
+        .ENDC
+        .SIXBT  /DTCOP@/
+        .IFUND  PDP15
+        .SIXBT  /EDITVP@/
+        .ENDC
+PRGCM1=.
+        .IFUND  PDP15
+        .SIXBT  /PATCH@/
+        .SIXBT  /CHAIN@/
+        .SIXBT  /MACRO@/
+        .SIXBT  /MACROA@/
+        .SIXBT  /F4@/
+        .SIXBT  /F4A@/
+        .SIXBT  /EDIT@/
+        .SIXBT  /PIP@/
+        .SIXBT  /LOAD@/
+        .SIXBT  /GLOAD@/
+        .SIXBT  /DDT@/
+        .SIXBT  /DDTNS@/
+        .SIXBT  /SGEN@/
+        .SIXBT  /DUMP@/
+        .SIXBT  /UPDATE@/
+        .SIXBT  /CONV@/
+        .SIXBT  /USER@/
+        .SIXBT  /ERRORS@/
+        .ENDC
+        .IFDEF  PDP15
+        .SIXBT  /PATCH@/        /15
+        .SIXBT  /CHAIN@/        /14
+        .SIXBT  /MACRO@/        /2
+        .SIXBT  /ALGOL@/        /11
+        .SIXBT  /F4@/   /4
+        .SIXBT  /SRCCOM@/       /12
+        .SIXBT  /EDIT@/ /1
+        .SIXBT  /PIP@/          /3
+        .SIXBT  /LOAD@/
+        .SIXBT  /GLOAD@/
+        .SIXBT  /DDT@/
+        .SIXBT  /DDTNS@/
+        .SIXBT  /SGEN@/ /5
+        .SIXBT  /DUMP@/ /6
+        .SIXBT  /UPDATE@/       /7
+        .SIXBT  /EDITVP@/       /10
+        .SIXBT  /USER@/
+        .SIXBT  /ERRORS@/
+        .SIXBT  /F4I@/
+        .SIXBT  /MACROI@/
+        .BLOCK  12              /IN CASE NAMES GET LONGER
+        .ENDC
+        .EJECT
+/DISPATCH TABLE FOR NORMAL COMMANDS
+/       +200000 MEANS ILLEGAL IN BATCH MODE
+/       +400000 MEANS $JOB
+/
+CMDISP  CMDISE-CMDISP\777777+2
+        KLLOG
+        KLSCO
+        KLINS
+        KLREQ
+        KLASI
+        KLDIRE
+        KLTDU+200000
+        KLHALT+200000
+        KLCGET+200000
+        KLNDIR
+        .IFDEF  PDP15
+        KL33TY
+        KLX4K
+        .ENDC
+        KLAPI+200000
+        KLBAT+200000
+        .IFDEF  PDP9
+        KLVC38
+        KL339
+        .ENDC
+        KL7OR9
+PLOADC  KLEXEC
+        KLOK
+        KLWHAT
+        KLWHAT
+        .IFUND  PDP15
+        KLWHAT
+        .ENDC
+        KLWHAT
+        .IFUND  PDP15
+        KLWHAT
+        .ENDC
+        KLPATC
+        KLCHA
+        KLMAC
+        KLMACA
+        KLF4
+        KLF4A
+        KLEDI
+        KLPIP
+        KLLOA+200000
+        KLGLO
+        KLDDT+200000
+        KLDDTN+200000
+        KLSGE
+        KLDUM
+        KLUPDT
+        KLCONV
+        KLWHAT
+        KLWHAT
+        .IFDEF  PDP15
+        KLF4I+200000
+        KLMACI+200000
+        .ENDC
+CMDISE=.
+/
+        .EJECT
+/DISPATCH TABLE FOR REQUEST
+/       +400000 MEANS ILLEGAL
+/       +200000 MEANS TEST POINTER
+REQDIS  REQDIE-REQDIS\777777+2
+        KLUEXE
+        KLUALL
+        KLUFCL
+        KLU8TR
+        .IFUND  PDP15
+        KLUSCM
+        .ENDC
+        KLUDCP
+        .IFUND  PDP15
+        KLUEVP
+        .ENDC
+REQST   KLUPAT
+        KLUCHA
+        KLUMAC
+        .IFUND  PDP15
+        KLUMAC
+        KLUF4
+        KLUF4
+        .ENDC
+        .IFDEF  PDP15
+        KLUALG
+        KLUF4
+        KLUSCM
+        .ENDC
+        KLUEDI
+KLPIP1  KLUPIP
+        KLULOA
+        KLULOA
+        KLUDDT
+        KLUDDT
+        KLUSGE
+        KLUDUM
+        KLUPTE
+        .IFUND  PDP15
+        KLUCON
+        .ENDC
+        .IFDEF  PDP15
+        KLUEVP
+        .ENDC
+        KLUSER
+        KLBNAM+400000
+        .IFDEF  PDP15
+        KLUF4I+200000
+        KLUMCI+200000
+        .ENDC
+REQDIE=.
+/
+/DISPATCH TABLE FOR INSTRUCT
+/       +400000 MEANS ILLEGAL
+/
+INSDIS  INSDIE-INSDIS\777777+2
+        XCT
+        KLIMON
+        XCT
+        XCT
+        .IFUND  PDP15
+        XCT
+        .ENDC
+        XCT
+        .IFUND  PDP15
+        XCT
+        .ENDC
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        XCT
+        KLIERR
+        .IFDEF  PDP15
+        XCT
+        XCT
+        .ENDC
+INSDIE=.
+        .EJECT
+/MONITOR PRINTOUT BUFFERS
+KLBUF1  .SIXBT  /% ?%</
+KLBUF2=.
+        .IFUND  K16
+        .IFDEF  PDP15
+        .IFUND  PDP9
+        .ASCII  'KM15 V5A'<175>
+        .ENDC
+        .IFDEF  PDP9
+        .ASCII  'KM9-15 V5A'<175>
+        .ENDC
+        .ENDC
+        .IFUND  PDP15
+        .ASCII  'KM9 V5A'<175>
+        .ENDC
+        .ENDC
+        .IFDEF  K16
+        .IFDEF  PDP15
+        .IFUND  PDP9
+        .ASCII  'KMS15 V5A'<175>
+        .ENDC
+        .IFDEF  PDP9
+        .ASCII  'KMS9-15 V5A'<175>
+        .ENDC
+        .ENDC
+        .IFUND  PDP15
+        .ASCII  'KMS9 V5A'<175>
+        .ENDC
+        .ENDC
+KLBUF3  .ASCII  <3><12>'$'<175>
+KLBUF4  .SIXBT  /% BAD DEV%</
+KLBUF5  .SIXBT  /% BAD .DAT SLOT%</
+KLBUF6  .SIXBT  /% BAD PROGNAM%</
+KLBUF7  .SIXBT  /% PERM .DAT SLOT%</
+KLBUFA  .SIXBT  /% BAD UNIT - IGNORED FROM ERR%</
+KLBUFB  .SIXBT  /% BAD START LOC%</
+KLBUFC  .SIXBT  /% SYS DEV ERR TRY AGAIN%</
+KLBUFD  .ASCII  '     '<175>
+KLBUFG  .SIXBT  /% BAD BATCH DEV%</
+KLBUFH  .SIXBT  /% BAD COMMAND IN BATCH MODE%</
+COMAND=.
+KLCOM   .BLOCK  4
+KLCOM2  .BLOCK  4
+KLBUFF  .BLOCK  371
+KLDIR=KLCOM+1
+        .EJECT
+/IOPS 5/7 ASCII UNPACKING ROUTINE
+/INITIALIZE:
+/       KLGET5 TO LAW -1
+/       KLGETP TO BUFFER ADDRESS+2
+/
+KLGET   0
+        ISZ KLGET5
+        JMP KL5GET      /WORD PAIR STARTED
+        LAC* KLGETP     /NEED NEXT PAIR
+        ISZ KLGETP
+        DAC KLWD1               /FIRST PART
+        LAC* KLGETP
+        ISZ KLGETP
+        DAC KLWD2               /LAST PART
+        LAW 17773               /RESET CHAR COUNT
+        DAC KLGET5
+KL5GET  LAW 17770               /SHIFT LOOP 7+1/2 TIMES
+        DAC KLWD3
+KL6GET  LAC KLWD2
+        RAL
+        ISZ KLWD3
+        JMP .+3
+        AND (177                /GOT CHARACTER
+        JMP* KLGET      /EXIT
+        DAC KLWD2
+        LAC KLWD1
+        RAL
+        DAC KLWD1
+        JMP KL6GET      /BACK TO LOOP
+/IOPS 5/7 ASCII PACKING ROUTINE
+/INITIALIZE:
+/       KL57 TO ZERO
+/       KLPUTP TO BUFFER ADDRESS+2
+/
+KLPUT   0
+        AND (177
+        DAC KLCHR2
+        CLL
+        LAC KL57                /CHAR POSITION
+        TAD (JMP* KLJ57
+        DAC .+2
+        LAC KLCHR2
+        XX              /MODIFIED JMP
+KLJ57   KL571           /CHAR1
+        KL572           /CHAR2
+        KL573           /CHAR3
+        KL574           /CHAR4
+        KL575           /CHAR5
+KL571   RTR             /8 RIGHT
+        RTR
+        RTR
+        RTR
+KL571A  DZM* KLPUTP     /CLEAR DATA WORD
+        JMP KLND57
+KL572   RTL             /4 LEFT
+        RTL
+        JMP KLND57
+KL573   RTR             /3 RIGHT-1ST HALF
+        RAR
+        AND (17
+        XOR* KLPUTP
+        DAC* KLPUTP
+        ISZ KLPUTP      /LAST WORD OF PAIR
+        LAC KLCHR2      /2ND HALF
+        RTR             /4 RIGHT
+        RTR
+        AND (700000
+        JMP KL571A
+KL574   RTL             /8 LEFT
+        RTL
+        RTL
+        RTL
+        JMP KLND57
+KL575   RAL             /1 LEFT
+        DZM KL57                /RESET 5/7 COUNTER
+        SKP
+KLND57  ISZ KL57
+        XOR* KLPUTP
+        DAC* KLPUTP
+        LAC KL57
+        SNA
+        ISZ KLPUTP      /2ND WORD COMPLETE
+        LAC KLCHR2
+        JMP* KLPUT      /EXIT
+        .EJECT
+KLFSIX  0               /FROM SIXBIT
+        ISZ     KLCNT
+        JMP     KLFSXT
+        LAC*    KLDIRF
+        ISZ     KLDIRF
+        DAC     TVCNT
+        LAW     -3
+        DAC     KLCNT   /SETUP 3 CHAR CT.
+KLFSXT  LAC     TVCNT
+        RTL
+        RTL
+        RTL
+        DAC     TVCNT
+        RAL
+        AND     (77
+        SZA
+        JMP     SIXOK
+        LAC     SIXROS
+        SZA!CLA
+        LAC     (40
+SIXOK   DAC     KLCNTB  /SAVE
+        AND     (40
+        SNA!CLL!CML
+        CLL
+        LAC     KLCNTB
+        SNL!SZA         /NO BIT 7
+        XOR     (100
+        JMP*    KLFSIX  /EXIT
+        .EJECT
+/$LOG COMMAND ROUTINE
+/       IN LOG MODE UNTIL
+/       ALT MODE ENCOUNTERED IN
+/       COMMAND STRING
+KLLOG   JMS KLGET               /GET CHAR
+        SAD (175
+        JMP KLOK-4      /ALT MODE
+        SAD (15
+        JMP KLCRR               /CARRIAGE RETURN
+        JMP KLLOG       /NEXT CHAR
+KLCRR   JMS TYPE                /OUTPUT 5 SPACES
+        KLBUFD-2
+        CAL+2776                /GET NEXT PART OF COMMAND
+        10
+        KLBUFF
+        -120
+        CAL+776         /WAIT
+        12
+        LAC (KLBUFF+2   /SET UP TO SEARCH BUFFER
+        DAC KLGETP
+        LAW -1
+        DAC KLGET5
+        JMP KLLOG
+/$QDUMP COMMAND ROUTINE
+KLTDU   LAC (JMP MANSAV /SET TO ECHO ^Q
+        DAC EXITLT              /TO SAVE CORE ON .IOPS ERROR
+        JMP KLOK
+/$HALT COMMAND ROUTINE
+KLHALT  LAC (HLT
+        DAC EXITLT              /TO HALT ON .IOPS ERROR
+        JMP KLOK
+        .EJECT
+/
+/$339, $VC38, $API ON/OFF PROCESSOR
+/
+        .IFDEF  PDP15
+KL33TY  LAC     .+1
+        SKP
+KLX4K   LAC     (NOP
+        DAC     S4X35
+        LAC     KLX6
+        DAC     KLX7
+        JMS     KLPGSH
+        LAC     KLCOM
+        SAD     ON
+        JMP     KLX1
+        SAD     OFF
+        JMP     KLX2
+        JMP     KLWHAT
+KLX1    LAC     KLCOM+1
+        SAD     ON+1
+        JMP     KLX3
+        JMP     KLWHAT
+KLX2    LAC     KLCOM+1
+        SAD     OFF+1
+        JMP     KLX4
+        JMP     KLWHAT
+KLX3    STL!CLA!SKP
+KLX4    CLL!CLA
+        RAR
+S4X35   XX
+        JMP     KLX5
+        RTR
+        XOR*    LST2ND
+        AND     (100000
+        XOR*    LST2ND
+        DAC*    LST2ND
+        CMA
+        JMP     KLX8
+KLX5    DAC     .SCOM+20
+        RAR
+        XOR*    LST2ND
+        AND     TTEXMD
+        XOR*    LST2ND
+        DAC*    LST2ND
+KLX6    JMP     KLOK
+        .ENDC
+        .IFDEF  PDP9
+KL339   LAW
+        JMP .+3
+KLVC38  SKP!CLA!CMA
+KLAPI   CLA
+        DAC SWI
+        .ENDC
+        .IFUND  PDP9
+KLAPI=.
+        .ENDC
+        JMS KLPGSH      /GET ON/OFF
+        LAC KLCOM
+        SAD ON
+        JMP APION               /PROCESS ON
+        SAD OFF
+        JMP APIOFF      /PROCESS OFF
+        JMP KLWHAT      /ILLEGAL COMMAND
+APION   LAC KLCOM+1
+        SAD ON+1
+        SKP!CLA!CLL!CML /LINK 1 IS ON
+        JMP KLWHAT
+        JMP .+5
+APIOFF  LAC KLCOM+1
+        SAD OFF+1
+        SKP!CLA!CLL     /LINK 0 IS OFF
+        JMP KLWHAT
+        .IFDEF  PDP9
+        LAC SWI
+        SMA!RAR         /AC=0 OR 400000 IF API
+        JMP APISET      /WAS $API
+        SNL
+        JMP KL339S      /WAS $339
+        SPA!CLA         /WAS $VC38
+        LAC (20000
+        DAC SWI
+        LAC (757777
+XORSWI  AND .SCOM+4
+        XOR SWI /SET OR CLEAR APPROPRIATE BIT
+        DAC .SCOM+4
+        JMP KLOK
+KL339S  SPA!CLA
+        LAC (10000
+        DAC SWI
+        LAW 7777
+        JMP XORSWI
+        .ENDC
+        .IFUND  PDP9
+        CLA!RAR
+        .ENDC
+APISET  DAC LEVEL4      /SET API REGISTER
+        ISA             /TURN IT ON OR OF
+        .IFDEF  PDP15
+        XOR*    LST2ND
+        AND     (400000
+        XOR*    LST2ND
+        DAC*    LST2ND
+        .ENDC
+        JMP KLOK
+        .EJECT
+/
+/BATCH DV COMMAND
+/
+KLBAT   JMS KLPGSH      /GET DEVICE NAME
+        LAC KLCOM
+        .IFUND  PDP15
+        SAD APR
+        .ENDC
+        .IFDEF  PDP15
+        SAD     APR1
+        .ENDC
+        JMP PRDEV               /USE PAPER TAPE READER
+        .IFUND  PDP15
+        SAD ACD
+        .ENDC
+        .IFDEF  PDP15
+        SAD     ACD1
+        .ENDC
+        JMP CDDEV       /USE CARD READER
+        JMS MPRINT
+        KLBUFG          /BAD BATCH DEVICE
+        JMP KLOK
+PRDEV   SKP!CLA
+CDDEV   LAC (100000
+        XOR (400000
+        DAC KLCHAR      /MAKE UP BATCH BITS
+        LAC* STOPER
+        AND (77777
+        XOR KLCHAR      /SET BATCH BITS
+        DAC* STOPER
+        JMP .EXITZ
+/
+/$CHANNEL 7/9 PROCESSOR
+/
+KL7OR9  JMS KLPGSH      /GET 7/9
+        LAC KLCOM
+        SAD MT7         /7 CHANNEL
+        JMP KL7C
+        SAD MT9         /9 CHANNEL
+        JMP KL9C
+        JMP KLWHAT      /ILLEGAL COMMAND
+KL7C    SKP!CLA         /CLEAR FOR 7
+KL9C    LAC (4000               /SET FOR 9
+        DAC SWI
+        LAW 13777
+        .IFDEF  PDP9
+        JMP XORSWI      /GO PUT BIT IN .SCOM+4
+        .ENDC
+        .IFUND  PDP9
+        AND     .SCOM+4
+        XOR     SWI
+        DAC     .SCOM+4
+        JMP     KLOK
+        .ENDC
+        .EJECT
+/RELOCATE AND MOVE SUBROUTINE
+/CALLING SEQUENCE:
+/       JMS MOVE
+/       .DSA R-1                /ADDRESS-1 OF RELOCATABLE AREA
+/       -RS             /2'S COMP SIZE
+/       .DSA A-1                /ADDRESS-1 OF ABSOLUTE AREA
+/       -AS             /2'S COMP SIZE
+/       (RETURN)
+/NOTE:  MOVE WILL ALWAYS UPDATE .SCOM+1 AND .SCOM+2
+/
+MOVE    0               /ENTRY POINT
+        LAC* MOVE               /ADDR -1 TO AUTO-INDEX
+        DAC* (10
+        DAC* (11
+        LAC .SCOM+2     /GET 1ST FREE REG POINTER
+        DAC BCHADR
+        CMA             /COMPUTE RELOCATION
+        TAD (1
+        TAD* MOVE
+        CMA
+        DAC RELOC               /.NEG RELOCATION
+        ISZ MOVE
+        LAC* MOVE               /SIZE OF RELOCATABLE AREA
+        ISZ MOVE
+        DAC KLCNT
+NXRELO  LAC* 10         /GET INSTRUCTION
+        AND (760000     /OPCODE ONLY
+        SAD (LAW
+        SKP!CLA         /NO RELOCATION
+        SAD (CAL
+        SKP!CLA         /NO RELOCATION
+        SAD (EAE
+        SKP!CLA         /NO RELOCATION
+        SAD (IOT
+        SKP!CLA         /NO RELOCATION
+        SAD (OPR
+        SKP!CLA         /NO RELOCATION
+        LAC RELOC               /RELOCATION FACTOR
+        TAD* 11         /INSTRUCTION
+        DAC* .SCOM+2    /RELOCATED INSTRUCTION
+        ISZ .SCOM+2     /NEXT FREE REG
+        ISZ KLCNT
+        JMP NXRELO      /GET NEXT INSTRUCTION
+        LAC* MOVE               /ADDR-1 TO AUTO-INDEX
+        DAC* (10
+        ISZ MOVE
+        LAC* MOVE               /SIZE OF ABSOLUTE AREA
+        DAC KLCNT
+        ISZ MOVE
+        LAC* 10         /GET REGISTER
+        DAC* .SCOM+2    /MOVE IT
+        ISZ .SCOM+2     /NEXT FREE REGISTER
+        ISZ KLCNT
+        JMP .-4         /MOVE MORE
+        LAC .SCOM+2
+        DAC .SCOM+1     /UPDATE .SCOM+1
+        JMP* MOVE               /RETURN
+/
+/
+/ PROGRAM NAME SEARCH ROUTINE
+/
+KLPGSH  0
+        DZM KLCOM               /CLEAR PROG NAME
+        DZM KLCOM+1
+        DZM KLCOM+2
+        DZM KLCOM+3
+        LAC (KLCOM              /SETUP POINTERS
+        DAC KLPUTP
+        DZM KL57
+        LAC KLCHAR              /LAST CHAR
+KLP1    SAD (40
+        SKP                     /IGNORE
+        SAD (12
+        SKP                     /IGNORE
+        JMP KLRXT
+        JMS KLGET               /GET NEXT CHARACTER
+        JMP KLP1
+KLRXT   SAD (40
+        JMP KLPGOT              /PROCESS
+        SAD (15
+        JMP KLPGOT              /PROCESS
+        SAD (175
+        JMP KLPGOT-3            /RETURN & PROCESS
+        JMS KLPUT
+        JMS KLGET
+        JMP KLRXT
+        CAL+775
+        6
+        LAC (175
+KLPGOT  DAC KLCHAR
+        JMP* KLPGSH             /RETURN
+        .EJECT
+/$REQUEST COMMAND ROUTINE
+/       TYPES OUT REQUESTED.  PORTION
+/       OF .DAT TABLE INDICATING
+/       PRESENT ASSIGNMENT AND
+/       PROGRAM USE
+KLREQ   JMS KLPGSH
+        JMS KLTABL              /TEST PROG NAME AND PROCESS
+        PRGCMD
+        REQDIS
+        JMP KLBNAM              /ERROR
+        SPA
+        JMP .-2                 /ERROR
+        DAC KLTABP
+        .IFDEF  PDP15
+        DAC     KLRQ1
+        RAL
+        SMA
+        JMP     KLRQ2
+        JMS     MPRINT
+KLRQ1   XX
+        JMP     KLOK
+        .ENDC
+KLRQ2   LAC* KLTABP             /GET SIZE THROUGH TABLE POINTER
+        DAC KLTABC
+        ISZ KLTABP              /POINTS TO FIRST ENTRY
+        JMS TYPE                /WRITE HEADER
+        KLDATH-2
+KLNXDT  LAC* KLTABP     /SETUP .DAT NO
+        AND (777000
+        SPA
+        XOR (777
+        SPA!CLL
+        STL
+        RTR
+        RTR
+        RTR
+        RTR
+        RAR
+        DAC KLDATN      /DAT NUMBER
+        TAD (.DAT               /DAT TABLE
+        AND (17777      /ADDRESS SIZE
+        DAC KLDATP      /DAT SLOT POINTER
+        LAC (KLBUFF+2
+        DAC KLPUTP      /KLPUT POINTER
+        DZM KL57
+        LAC (40         /SPACE
+        JMS KLPUT
+        JMS KLPUT
+        LAC KLDATN      /DAT SLOT NO.
+        SMA
+        JMP KLDPOS      /POSITIVE DAT SLOT
+        LAC (55         /-
+        JMS KLPUT
+        LAC KLDATN
+        CMA
+        TAD (1
+        DAC KLDATN
+        JMP KLPDAT      /PRINT .DAT NO
+KLDPOS  LAC (40         /SPACE
+        JMS KLPUT
+        LAC KLDATN
+KLPDAT  AND (70
+        SNA
+        JMP KLINO               /NO HIGH ORDER DIGIT
+        RCR
+        RTR
+        XOR (60         /MAKE ASCII
+        JMS KLPUT
+KLINO   LAC KLDATN      /LOW ORDER DIGIT
+        AND (7
+        XOR (60         /MAKE ASCII
+        JMS KLPUT
+        LAC (11         /TAB
+        JMS KLPUT
+        LAC* KLDATP
+        AND (77700
+        SNA
+        JMP KLFNAM      /NORMAL DAT SLOT
+        LAC* KLDATP
+        SAD .DAT-3
+        LAC (1          /TTY
+        SAD .DAT-7
+        LAC SYSDEV              /SYSTEM DEVICE
+        SAD .DAT-2
+        LAC (BTCH+400000        /BATCH INPUT DEVICE
+        SMA
+        JMP KLSDEV              /PROCESS # IN AC
+        JMP BCHDEV      /GET ADDR. OF BATCH INPUT DEVICE NAME
+KLNODV  LAC (KLNONE
+        .IFUND  PDP15
+        DAC KLGETP
+        LAW -1
+        DAC KLGET5
+        LAC (40 /SPACE
+        JMS KLPUT
+        JMS KLGET       /CHAR 0
+        .ENDC
+        .IFDEF  PDP15
+        DAC     KLDIRF
+        LAW     -1
+        DAC     KLCNT
+        LAC     (40
+        JMS     KLPUT
+        JMS     KLFSIX
+        .ENDC
+        JMP KLNORT
+KLFNAM  LAC* KLDATP     /GET DEVICE NO
+        AND (77
+KLSDEV  DAC KLDEVN              /SAVE
+        SNA!RCL         /IF NON-ZERO
+        JMP KLNODV      /NO DEVICE
+        .IFUND  PDP15
+        TAD KLDEVN              /TIMES 3
+        .ENDC
+        TAD .IOTAB              /BASE ADDRESS
+        TAD (1
+        .IFUND  PDP15
+BCHDEV  DAC KLGETP      /KLGET POINTER
+        LAW -1
+        DAC KLGET5
+        LAC (40         /SPACE
+KLNORT  JMS KLPUT
+        JMS KLGET               / CHAR 1
+        JMS KLPUT
+        JMS KLGET               /CHAR 2
+        JMS KLPUT
+        JMS KLGET               /CHAR3
+        .ENDC
+        .IFDEF  PDP15
+BCHDEV  DAC     KLDIRF
+        LAW     -1
+        DAC     KLCNT
+        LAC     (40
+KLNORT  JMS     KLPUT
+        JMS     KLFSIX
+        JMS     KLPUT
+        JMS     KLFSIX
+        JMS     KLPUT
+        JMS     KLFSIX
+        .ENDC
+        JMS KLPUT
+        LAC* KLDATP     /GET UNIT NO.
+        SNA
+        JMP .+6
+        RTL
+        RTL
+        AND (7
+        XOR (60         /MAKE ASCII
+        JMS KLPUT
+        LAC (11         /TAB
+        JMS KLPUT
+        LAC* KLTABP
+        AND (777                        /MEASSAGE ADR - MS0
+        ISZ KLTABP      /NEXT ENTRY
+        TAD (MS0                /MAKE ACTUAL ADDR.
+        DAC KLDIRF      /MESSAGE TABLE POINTER
+        LAW -1
+        DAC KLCNT
+        JMS KLFSIX              /UNPACK
+        SAD (74                 /<
+        JMP .+3                 /DONE
+        JMS KLPUT               /PACK
+        JMP .-4                 /MORE
+        LAC (15         /CARRIAGE RETURN
+        JMS KLPUT
+        JMS KLWRTB              /WRITE BUFFER
+        ISZ KLTABC
+        JMP KLNXDT      /NEXT DAT SLOT
+        JMP KLOK                /NEXT COMMAND
+        .EJECT
+/REQUEST MESSAGE TYPEOUT TABLES
+/       EACH ENTRY:
+/               BITS 0-8 .DAT SLOT #
+/               BITS 9-17 MESSAGE ADDR. - MS0
+/WHOLE SYSTEM
+KLUALL  KLULOA-KLUALL\777777+2
+        -15&777*1000 KLM13-MS0
+        -14&777*1000 KLM11-MS0
+        -13&777*1000 KLM37-MS0
+        -12&777*1000 KLM12-MS0
+        -11&777*1000 KLM40-MS0
+        -10&777*1000 KLM11-MS0
+        -7&777*1000 KLM2-MS0
+        -6&777*1000 KLM41-MS0
+        -5&777*1000 KLM4-MS0
+        -4&777*1000 KLM5-MS0
+        -3&777*1000 KLM6-MS0
+        -2&777*1000 KLM7-MS0
+        -1&777*1000 KLM10-MS0
+        1*1000 KLM1-MS0
+        2*1000 KLM1-MS0
+        3*1000 KLM1-MS0
+        4*1000 KLM1-MS0
+        5*1000 KLM1-MS0
+        6*1000 KLM1-MS0
+        7*1000 KLM1-MS0
+        10*1000 KLM1-MS0
+/LOAD AND GLOAD
+KLULOA  KLUDDT-KLULOA\777777+2
+        -5&777*1000 KLM21-MS0
+        -4&777*1000 KLM20-MS0
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+        -1&777*1000 KLM15-MS0
+/DDT AND DDTNS
+KLUDDT  KLUEDI-KLUDDT\777777+2
+        -5&777*1000 KLM21-MS0
+        -4&777*1000 KLM20-MS0
+        -3&777*1000 KLM30-MS0
+        -2&777*1000 KLM16-MS0
+        -1&777*1000 KLM22-MS0
+/EDIT
+KLUEDI  KLUMAC-KLUEDI\777777+2
+        -15&777*1000 KLM14-MS0
+        -14&777*1000 KLM3-MS0
+        -10&777*1000 KLM27-MS0
+        -3&777*1000 KLM30-MS0
+        -2&777*1000 KLM16-MS0
+/MACRO
+KLUMAC  KLUPTE-KLUMAC\777777+2
+        .IFDEF  PDP15
+        -14&777*1000 KLM11-MS0
+        .ENDC
+        -13&777*1000 KLM13-MS0
+        -12&777*1000 KLM12-MS0
+        -11&777*1000 KLM11-MS0
+        -10&777*1000 KLM27-MS0
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+/UPDATE
+KLUPTE  KLUPIP-KLUPTE\777777+2
+        -15&777*1000 KLM13-MS0
+        -14&777*1000 KLM11-MS0
+        -12&777*1000 KLM12-MS0
+        -10&777*1000 KLM27-MS0
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+/PIP
+KLUPIP  KLUF4-KLUPIP\777777+2
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+        1*1000 KLM3-MS0
+        2*1000 KLM3-MS0
+        3*1000 KLM3-MS0
+        4*1000 KLM3-MS0
+        5*1000 KLM3-MS0
+        6*1000 KLM3-MS0
+        7*1000 KLM3-MS0
+        10*1000 KLM3-MS0
+/FORTRAN 4
+KLUF4   KLUSGE-KLUF4\777777+2
+        -13&777*1000 KLM13-MS0
+        -12&777*1000 KLM12-MS0
+        -11&777*1000 KLM11-MS0
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+/SYSTEM GENERATOR
+KLUSGE  KLUDUM-KLUSGE\777777+2
+        -15&777*1000 KLM26-MS0
+        -14&777*1000 KLM25-MS0
+        .IFUND  PDP15
+        -10&777*1000 KLM25-MS0
+        .ENDC
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+/DUMP
+KLUDUM  KLUSER-KLUDUM\777777+2
+        -14&777*1000 KLM11-MS0
+        -12&777*1000 KLM12-MS0
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+/USER
+KLUSER  KLUCON-KLUSER\777777+2
+        1*1000 KLM1-MS0
+        2*1000 KLM1-MS0
+        3*1000 KLM1-MS0
+        4*1000 KLM1-MS0
+        5*1000 KLM1-MS0
+        6*1000 KLM1-MS0
+        7*1000 KLM1-MS0
+        10*1000 KLM1-MS0
+/CONVERTER
+KLUCON  KLUEXE-KLUCON\777777+2
+        -15&777*1000 KLM13-MS0
+        -14&777*1000 KLM11-MS0
+        .IFUND  PDP15
+        -12&777*1000 KLM12-MS0
+        .ENDC
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+/EXECUTE
+KLUEXE  KLUCHA-KLUEXE\777777+2
+        -4&777*1000 KLM11-MS0
+        -3&777*1000 KLM17-MS0
+/CHAIN
+KLUCHA  KLUPAT-KLUCHA\777777+2
+        -6&777*1000 KLM13-MS0
+        -5&777*1000 KLM21-MS0
+        -4&777*1000 KLM20-MS0
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+        -1&777*1000 KLM15-MS0
+/PATCH
+KLUPAT  KLUFCL-KLUPAT\777777+2
+        -14&777*1000 KLM31-MS0
+        -10&777*1000 KLM27-MS0
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+/FOCAL
+KLUFCL  KLU8TR-KLUFCL\777777+2
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+        -1&777*1000 KLM15-MS0
+        3*1000 KLM11-MS0
+        5*1000 KLM13-MS0
+        7*1000 KLM11-MS0
+        10*1000 KLM13-MS0
+/8TRAN
+KLU8TR  KLUSCM-KLU8TR\777777+2
+        -15&777*1000 KLM11-MS0
+        -14&777*1000 KLM13-MS0
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+/SRCCOM
+KLUSCM  KLUDCP-KLUSCM\777777+2
+        -15&777*1000 KLM33-MS0
+        -14&777*1000 KLM34-MS0
+        -12&777*1000 KLM35-MS0
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+/DTCOP
+KLUDCP  KLUEVP-KLUDCP\777777+2
+        -15&777*1000 KLM13-MS0
+        -14&777*1000 KLM11-MS0
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+/EDITVP
+KLUEVP  KLUALG-KLUEVP\777777+2
+        -15&777*1000 KLM14-MS0
+        -14&777*1000 KLM3-MS0
+        -10&777*1000 KLM27-MS0
+        -3&777*1000 KLM30-MS0
+        -2&777*1000 KLM16-MS0
+        10*1000 KLM42-MS0
+/ALGOL
+KLUALG  KLUEND-KLUALG\777777+2
+        -15&777*1000 KLM36-MS0
+        -13&777*1000 KLM13-MS0
+        -12&777*1000 KLM12-MS0
+        -11&777*1000 KLM11-MS0
+        -3&777*1000 KLM17-MS0
+        -2&777*1000 KLM16-MS0
+KLUEND=.
+        .EJECT
+/.DAT USE HEADER
+KLDATH  .ASCII  <3><012>' .DAT'<011>'DE'
+        .ASCII  'VICE'<011>'USE'<12><15>
+KLDATE=.
+/
+/ MESSAGES - USE OF .DAT SLOTS
+/
+MS0=.
+KLM1    .SIXBT  'USER<'
+KLM2    .SIXBT  'SYS DEV FOR .SYSLD<'
+KLM3    .SIXBT  'I/O<'
+KLM4    .SIXBT  'USER LIBR FOR .LOAD<'
+KLM5    .SIXBT  'SYS INPUT<'
+KLM6    .SIXBT  'TTY OUT<'
+KLM7    .SIXBT  'TTY IN<'
+KLM10   .SIXBT  'SYS DEV FOR .LOAD<'
+KLM11   .SIXBT  'INPUT<'
+KLM12   .SIXBT  'LISTING<'
+KLM13   .SIXBT  'OUTPUT<'
+KLM14   .SIXBT  'OUTPUT/SCRATCH<'
+KLM15   .SIXBT  'SYS LIBR<'
+KLM16   .SIXBT  'COMMAND STRING<'
+KLM17   .SIXBT  'CONTROL AND ERROR MES<'
+KLM20   .SIXBT  'USER PROG(S)<'
+KLM21   .SIXBT  'USER LIBR<'
+KLM22   .SIXBT  'SYS LIBR & DDT<'
+KLM25   .SIXBT  'OLD SYS DEV<'
+KLM26   .SIXBT  'NEW SYS DEV<'
+KLM27   .SIXBT  'SECONDARY INPUT<'
+KLM30   .SIXBT  'TTY OUT AND ERRORS<'
+KLM31   .SIXBT  'I/O - SYS DEV<'
+KLM33   .SIXBT  'NEW FILE INPUT<'
+KLM34   .SIXBT  'ORG FILE INPUT<'
+KLM35   .SIXBT  'ERROR MSG<'
+KLM36   .SIXBT  'SCRATCH<'
+KLM37   .SIXBT  'OUTPUT FOR MACRO, F4<'
+KLM40   .SIXBT  'INPUT FOR MACRO, F4<'
+KLM41   .SIXBT  'OUTPUT FOR CHAIN<'
+KLM42   .SIXBT  'DISPLAY<'
+KLUF4I=.
+KLUMCI  .SIXBT  '%DEV>USE%DT1>INPUT'
+        .SIXBT  '%DT2>OUTPUT%TTY>COM STR,ERRORS,LISTING%<'
+        .EJECT
+/
+/$GET COMMAND ROUTINE
+KLCGET  JMS CLEAR
+        DZM UNIT                /UNIT 0 BY DEFAULT
+KLCGT2  LAC KLCHAR
+KLCGT3  DZM KLFREE
+        SAD (40         /SPACE
+        JMP KLGUNZ
+        SAD (15         /RETURN
+        JMP KLREST
+        SAD (175                /ALT MODE
+        JMP KLREST-2
+        SAD (110                /H
+        JMP KLSHLT
+        JMP KLPRST
+KLGUNZ  JMS KLGET               /NEXT CHAR
+        JMP KLCGT3
+KLPRST  DAC KLCHAR              /GET UNIT NO. OR START ADR.
+        AND (170
+        SAD (60
+        SKP
+        JMP KLBSTR      /BAD START ADDRESS
+        LAC KLFREE
+        RCL
+        RTL
+        DAC KLFREE      /MOVE LAST DIGITS OVER
+        LAC KLCHAR
+        AND (7          /NEXT DIGIT
+        XOR KLFREE
+        DAC KLFREE
+        JMS KLGET               /GET CHARACTER
+        DAC KLCHAR
+        SAD (40         /SPACE
+        JMP KLUORS
+        SAD (15         /RETURN
+        JMP KLUORS
+        SAD (175                /ALT MODE
+        JMP KLUORS-2
+        JMP KLPRST
+        CAL+775 /CLOSE TO GET CR, LF
+        6
+KLREST  LAC (.REST      /RESTART LOCATION
+        JMP KLGSTR+1
+        CAL+775 /CLOSE TO GET CR, LF
+        6
+KLUORS  LAC KLFREE              /SEE IF UNIT NO. OR START ADR.
+        AND (700000
+        SZA
+        JMP KLBSTR      /BAD START LOC
+        LAC KLFREE
+        TAD (-10
+        SMA
+        JMP KLGSTR      /START ADDRESS
+        RTR             /UNIT NO
+        RTR
+        AND (700000
+        DAC UNIT
+        .IFDEF  PDP15
+        SZA
+        JMP     KLCGT2
+        LAC     .SCOM+4 /CHECK IF ^QAREA ON UNIT 0
+        AND     L1000
+        SZA
+        JMP     KLBADU          /ILL. UNIT #
+        .ENDC
+        JMP KLCGT2
+KLSHLT  JMS KLGET
+        SAD (15
+        JMP KLGH
+        SAD (175
+        JMP KLGH-2
+        SAD (101                /A
+        SKP
+        JMP KLBSTR
+        JMS KLGET
+        SAD (114                /L
+        SKP
+        JMP KLBSTR
+        JMS KLGET
+        SAD (124                /T
+        JMP .+4
+        JMP KLBSTR
+        CAL+775
+        6
+KLGH    LAC (.GET       /HALT LOCATION
+        JMP KLGSTR+1
+KLGSTR  LAC KLFREE      /START LOCATION
+        DAC 0
+        LAC BLKSAV      /BLOCK 110
+        DAC* .DTBLK
+        LAC KM9LIT      /WHOLE NON-RESIDENT
+        DAC* .DTCA      /PORTION OF CORE
+        .IFDEF  PDP15
+/CHECK FOR 12K IF PDP15
+        LAC     .SCOM+20
+        SPA!CLA
+        LAC     M10000          /(-4K
+        TAD     KM9SZE
+        .ENDC
+        .IFUND  PDP15
+        LAC KM9SZE
+        .ENDC
+        DAC* .DTWC
+        LAC (KLNSEL
+        DAC* .DSTOX
+        LAC UNITNO
+        AND (77777
+        XOR UNIT
+        DAC* .DTSRC
+        JMP* .DTBEG     /GET CORE
+        .EJECT
+/$ASSIGN COMMAND ROUTINE WHICH SETS
+/       UP.DAT SLOTS WITH DEVICE HANDLER
+/       NUMBERS ACCORDING TO THE CALLING
+/       SEQUENCE: DEV (N) O,-P,Q /(OR CR)
+KLASI   DZM KLCOM               /CLEAR OUT COMMAND AREA
+        .IFUND  PDP15
+        DZM KLCOM+1
+        LAC (KLCOM
+        DAC KLPUTP      /KLPUT POINTER
+        DZM KL57
+ASGNXT  JMS KLGET
+        DAC KLCHAR
+        SAD (40
+        JMP ASTS40              /SPACE
+        SAD (15
+        JMP KLOK        /CARRIAGE RETURN
+        SAD (175
+        JMP KLOK-4      /ALT MODE
+        AND (170
+        SAD (60         /OCTAL DIGIT
+        JMP ASPRUN
+        LAC KLCHAR
+        JMS KLPUT
+        JMP ASGNXT      /NEXT CHAR
+ASTS40  LAC KLCOM
+        SNA
+        JMP ASGNXT      /LEADING SPACE
+        LAC (60         /ASSUME UNIT 0
+        DAC KLCHAR
+        JMP ASGUNT
+ASPRUN  JMS KLGET
+        SAD (40         /SPACE
+        SKP
+        JMP KLBADU
+ASGUNT  LAC KLCOM
+        AND (17
+        SZA             /IS NAME 3 CHARS
+        JMP ASNOTA      /YES
+        LAW 17760               /NO-ASSUME "A" AS 3RD 
+        AND KLCOM
+        XOR (10
+        DAC KLCOM
+        LAC (100000     /2ND PART OF "A" IN 5/7
+        DAC KLCOM+1
+ASNOTA  LAC KLCOM+1
+        AND (77777
+        SAD (42400
+        SKP             /E OF NONE
+        JMP .+4         /NOT E
+        LAC KLCOM+1
+        AND (700000
+        DAC KLCOM+1
+        LAC* STOPER
+        SMA
+        JMP NOTBCH      /BCH IS ILLEGAL IF NOT IN BATCH MODE
+        LAW 17760
+        .ENDC
+        .IFDEF  PDP15
+LEADSP  LAW     -3
+        DAC     KL57
+ASGNXT  JMS     KLGET
+        ISZ     KL57
+        SKP!CLL
+        STL
+        SAD     (40
+        JMP     ASTS40
+        SAD     (15
+        JMP     KLOK
+        SAD     (175
+        JMP     KLOK-4
+        AND     (77
+        DAC     KLCHAR
+        AND     (70
+        SAD     (60
+        JMP     ASPRUN
+        LAC     KLCHAR
+        XOR     KLCOM
+        SZL
+        JMP     FULWD
+        RTL
+        RTL
+        RTL
+        DAC     KLCOM
+        JMP     ASGNXT
+ASTS40  LAC     KLCOM
+        SNA
+        JMP     LEADSP
+ASTD41  DZM     KLCHAR
+        JMP     ASGUNT
+FULWD   DAC     KLCOM
+        SAD     KLNONE
+        JMP     FULWD1
+        JMS     KLGET
+        DAC     KLCHAR
+        SAD     (40
+        JMP     ASTD41
+        AND     (170
+        SAD     (60
+        JMP     ASPRUN
+        JMP     KLILLD
+FULWD1  JMS     KLGET
+        DZM     KLCHAR
+        SAD     (40
+        SKP
+ASPRUN  JMS     KLGET
+        SAD     (40
+        SKP
+        JMP     KLBADU
+ASGUNT  LAC     KLCOM
+        AND     (77
+        SNA
+        ISZ     KLCOM
+        LAC*    STOPER
+        SMA
+        JMP     NOTBCH
+        LAW     17700
+        .ENDC
+        AND KLCOM
+        SAD NOTPR               /BATCH INPUT DEV 
+        SKP
+        JMP NOTBCH      /PROCESS AS REGULAR ASSIGN
+        LAC .DAT-2
+        DAC KLDEVC      /ASSIGN ADDR. OF BCH TO .DAT SLOT
+        JMP PRNXDT
+NOTBCH  LAC* .IOTAB
+        DAC KLCNT               /TABLE SIZE
+        LAC .IOTAB
+        TAD (1
+        DAC KLCOMP      /TABLE POINTER
+        .IFUND  PDP15
+        JMS     KLTABS
+        .ENDC
+        .IFDEF  PDP15
+NOFIN   LAC*    KLCOMP
+        SAD     KLCOM
+        JMP     YESFIN
+        ISZ     KLCOMP
+        ISZ     KLCOMP
+        ISZ     KLCNT
+        JMP     NOFIN
+        .ENDC
+        JMP KLILLD      /ILLEGAL DEVICE
+YESFIN  LAC* .IOTAB     /COMPUTE DEVICE CODE
+        CMA
+        TAD KLCNT
+        TAD (1
+        DAC KLDEVC
+        SNA
+        JMP PRNXDT      /NO DEVICE
+        LAC KLCHAR
+        RTR
+        RTR
+        AND (700000     /UNIT NO. OR ZERO
+        XOR KLDEVC
+        DAC KLDEVC      /UNIT + DEV CODE
+PRNXDT  DZM KLSIGN
+        DZM KLDATD
+KLNASI  JMS KLGET
+        DAC KLCHAR
+        SAD (40
+        JMP KLNASI      /IGNORE SPACE
+        SAD (57
+        JMP PRDAT               /SLASH
+        SAD (15
+        JMP PRDAT               /CARRIAGE RETURN
+        SAD (175
+        JMP PRDAT       /ALT MODE
+        SAD (53
+        JMP KLNASI      /PLUS SIGN-IGNORED
+        SAD (54
+        JMP PRDAT       /COMMA
+        SAD (55
+        JMP KLMIN               /MINUS SIGN
+        LAC KLCHAR
+        AND (170
+        SAD (60         /TEST FOR LEGAL DIGIT
+        SKP
+        JMP KLBDAT      /ILLEGAL DIGIT
+        LAC KLCHAR
+        AND (7
+        DAC KLCHAR      /SAVE OCTAL
+        LAC KLDATD
+        RAL!CLL
+        RTL
+        XOR KLCHAR      /COMBINE DIGITS
+        DAC KLDATD
+        JMP KLNASI
+KLMIN   CLA!CMA
+        DAC KLSIGN      /NEGATIVE SIGN
+        JMP KLNASI      /NEXT CHARACTER
+PRDAT   LAC KLSIGN      /SIGN
+        SNA!CLA!CMA
+        JMP KLPOSD      /POSITIVE
+        TAD KLDATD
+        CMA
+        DAC KLDATD
+        SAD (-7
+        JMP KLNMOD      /.DAT-7
+        SAD (-3
+        JMP KLNMOD              /.DAT-3
+        SAD (-2
+        JMP KLNMOD              /.DAT-2
+KLPOSD  LAC KLDATD      /.DAT SLOT
+        TAD .DAT
+        SAD .DAT
+        JMP KLBDAT      /ILLEGAL .DAT SLOT
+        DAC KLDATD
+        TAD .DATAD      /UPPER LIMIT
+        SMA
+        JMP KLBDAT      /ILLEGAL .DAT SLOT
+        -.DATBG
+        TAD KLDATD      /LOWER LIMIT
+        SPA
+        JMP KLBDAT      /ILLEGAL .DAT SLOT
+        LAC KLDEVC      /GOOD .DAT SLOT
+        DAC* KLDATD     /FILL .DAT SLOT
+        LAC KLCHAR
+        SAD (15         /CR
+        JMP KLOK
+        SAD (175                /ALT-MODE
+        JMP KLOK-4
+        SAD (57         /SLASH
+        JMP KLASI
+        JMP PRNXDT      /MUST HAVE BEEN COMMA
+        .EJECT
+/$SCOM COMMAND ROUTINE WHICH
+/       PRINTS OUT CERTAIN SYSTEM
+/       COMMUNICATION INFORMATION
+KLSCO   JMS MPRINT              /WRITE HEADER
+        KLSC01
+        JMS TYPSC               /RESTART OF BOOTSTRAP
+        KLSC07-2
+        BOOTAD
+        JMS TYPSC               /LAST FREE REG
+        KLSC02-2
+        .SCOM
+        JMS TYPSC               /FIRST FREE REG
+        KLSC03-2
+        .SCOM+1
+        JMS TYPSC               /.DAT ADDR.
+        KLSC10-2
+        .DAT
+        JMS TYPSC               /START OF ^O
+        KLSC11-2
+        (MANSAV
+        JMS TYPSC               /BLOCK FOR ^O
+        KLSC12-2
+        BLKSAV
+        JMS TYPSC               /RESTART ADDRESS
+        KLSC13-2
+        (.REST
+        .IFDEF  PDP15
+        LAC     .SCOM+20
+        SMA
+        JMP     NOX4K
+        JMS     MPRINT
+        MES4K
+NOX4K=.
+        .ENDC
+        LAC LEVEL4
+        SMA
+        JMP KLNAPI      /NO API
+        JMS MPRINT
+        KLSC04
+KLNAPI  LAC .SCOM+4
+        RAL
+        SMA
+        JMP KLNEAE      /NO EAE
+        JMS MPRINT
+        KLSC05
+KLNEAE  DZM KLMT
+        .IFDEF  PDP9
+        DZM KL39
+        .ENDC
+        LAC (ENDTTY-2
+        DAC 10
+CONFLP  LAC* 10
+        LAC* 10
+        LAC* 10         /GET SKIP IOT
+        .IFDEF  PDP9
+        SAD     (SPDF
+        ISZ KL39
+        .ENDC
+        SAD (MTSF
+        ISZ KLMT
+        SAD (IORS
+        SKP
+        JMP CONFLP      /TRY NEXT
+        LAC KLMT
+        SNA             /WAS MTSF FOUND
+        JMP NOMT                /NO - NOT MAGTAPE SYSTEM
+        LAC .SCOM+4
+        AND (4000
+        SZA!CLA         /MAKE 7 OR 9
+        LAC (2
+        TAD (4067
+        DAC KLSC16
+        JMS MPRINT              /DEFAULT ASSUMPTION FOR MAGTAPE
+        KLSC16
+NOMT=.
+        .IFDEF  PDP9
+        LAC KL39
+        SNA             /WAS SPDF FOUND
+        JMP NOWIO               /NO - NOT 339 SYSTEM
+        LAC .SCOM+4
+        AND (10000
+        SNA!CLA
+        LAC (401617             /.SIXBT FOR NO
+        DAC KLSC17
+        JMS MPRINT
+        KLSC17
+        LAC .SCOM+4
+        AND (20000
+        SNA!CLA
+        LAC (401617     /.SIXBT FOR NO
+        DAC KLSC20
+        JMS MPRINT
+        KLSC20
+        .ENDC
+NOWIO   JMS MPRINT
+        KLSC06
+        LAC* .IOTAB     /I/O TABLE SIZE
+        DAC KLCNTX
+        ISZ KLCNTX              /BYPASS NONE
+        LAC .IOTAB
+        .IFUND  PDP15
+        TAD (4
+        DAC KLGETP      /KLGET POINTER
+KLNDEV  LAW -5
+        DAC KLCHAR
+        LAW -1
+        DAC KLGET5
+        .ENDC
+        .IFDEF  PDP15
+        TAD     (3
+        JMP     .+3
+KLNDEV  LAC     KLGETP
+        TAD     (2
+        DAC     KLGETP
+        DAC     KLDIRF
+        LAW     -3
+        DAC     KLCHAR
+        LAW     -1
+        DAC     KLCNT
+        .ENDC
+        LAC (KLBUFF+2
+        DZM KL57
+        DAC KLPUTP      /KLPUT POINTER
+        LAC (40         /SPACE
+        JMS KLPUT
+        .IFUND  PDP15
+        JMS KLGET
+        .ENDC
+        .IFDEF  PDP15
+        JMS     KLFSIX
+        .ENDC
+        JMS KLPUT
+        ISZ KLCHAR
+        JMP .-3
+        LAC (40         /SPACE
+        JMS KLPUT
+        JMS KLPUT
+        .IFUND  PDP15
+        LAC* KLGETP
+        ISZ     KLGETP
+        .ENDC
+        .IFDEF  PDP15
+        LAC*    KLDIRF
+        .ENDC
+        SNA
+        JMP NODES               /NO DESCRIPTION OF HANDLER
+        DAC KLDIRF              /MESSAGE ADDRESS
+        LAW -1
+        DAC KLCNT
+        JMS KLFSIX      /UNPACK
+        SAD (74         /<
+        JMP NODES       /ALL DONE
+        JMS KLPUT       /PACK
+        JMP .-4
+NODES   LAC (15         /RETURN
+        JMS KLPUT
+        JMS KLWRTB      /WRITE BUFFER
+        ISZ KLCNTX
+        JMP KLNDEV      /NEXT DEVICE
+        JMS MPRINT
+        KLSC14
+        LAC (.IOSK-1
+        DAC* (10
+NXSKPR  LAC* 10
+        DAC KLFREE
+        SAD (IORS
+        JMP KLOK                /ALL DONE
+        LAC (SKTAB
+        DAC* (11
+        LAC SKTAB
+        DAC TVCNT
+SKLOPT  LAC* 11         /GET SKIP IOT
+        SAD KLFREE      /IS IT SAME?
+        JMP SKASCI      /YES - PRINT ASCII
+        LAC* 11         /NO - TRY NEXT
+        LAC* 11
+        ISZ TVCNT       /IS IT LAST ONE?
+        JMP SKLOPT      /NO - TRY NEXT
+        LAC (IOTPR      /YES - PRINT AS OCTAL
+        DAC KLPUTP
+        DZM KL57
+        LAC KLFREE
+        JMS KLFOCT
+        LAC (15
+        JMS KLPUT
+        JMP EXFSKP
+SKASCI  LAC* 11
+        DAC IOTPR
+        LAC* 11
+        DAC IOTPR+1
+        LAC (64000
+        DAC IOTPR+2
+EXFSKP  JMS TYPE                /PRINT SKIP IOT
+        KLSC15-2
+        LAC* 10         /DUMMY LACS
+        LAC* 10
+        JMP NXSKPR
+        .EJECT
+/SCOM TYPE ROUTINE
+TYPSC   0
+        LAC* TYPSC              /GET BUFFER ADDR.
+        ISZ TYPSC               /TO NEXT ARG
+        DAC TYPBUF              /PUT IN BUFFER POINTER
+        TAD (2
+        DAC KLPUTP              /INITIALIZE PUT POINTER
+        DZM KL57                /AND COUNTER
+        LAC (40         /SPACE
+        JMS KLPUT
+        LAC* TYPSC              /GET REGISTER
+        DAC KLCNT               /SAVE IT
+        LAC* KLCNT              /GET CONTENTS
+        ISZ TYPSC               /TO RETURN
+        DZM KLSUPR              /SUPRESS WITH RO
+        JMS KLFOCT              /OCTAL TO ASCII
+        JMS TYPE
+TYPBUF  XX              /BUFFER POINTER
+        JMP* TYPSC              /RETURN
+KLFOCT  0               /OCTAL TO ASCII
+        DAC KLCHAR
+        SZA
+        JMP KLNTZO
+        LAW -5          /ZERO LOC
+        DAC KLCNT
+        LAC KLSUPR      /SUPRESS
+        JMS KLPUT
+        ISZ KLCNT
+        JMP .-3
+        LAC (60         /PRINT ZERO
+        JMS KLPUT
+        LAC (40
+        DAC KLSUPR
+        JMP* KLFOCT
+KLNTZO  LAC (NOP
+        DAC KLZERO
+        LAW -6
+        DAC KLCNT
+KLNXTD  LAC KLCHAR      /GET WORD
+        RCL
+        RTL
+        DAC KLCHAR      /SAVE WORD
+        RAL
+        AND (7
+        DAC KLCHR2
+KLZERO  NOP
+        SNA
+        JMP KLOCTZ
+        LAC .+3
+        DAC KLZERO
+        LAC KLCHR2
+        JMP KLNZRO
+KLOCTZ  LAC KLSUPR
+        SKP
+KLNZRO  XOR (60         /MAKE ASCII
+        JMS KLPUT       /OUTPUT CHAR
+        ISZ KLCNT
+        JMP KLNXTD      /NEXT DIGIT
+        LAC (40
+        DAC KLSUPR
+        JMP* KLFOCT
+KLWRTB  0               /WRITE BUFFER
+        LAC (50002      /HEADER
+        DAC KLBUFF
+        JMS TYPE
+        KLBUFF
+        JMP* KLWRTB
+        .EJECT
+/
+/SCOM BUFFERS
+/SEE COMMENT AT MS01 FOR %,<,> EXPLANATION
+/
+KLSC01  .SIXBT  '% SYSTEM INFO - V5A - 7/1/70%%<'
+KLSC02  .ASCII <0>
+        .ASCII <0>
+        .ASCII  ' - 1ST FREE CELL B'
+        .ASCII  'ELOW BOOTSTRAP'<015>
+KLSC03  .ASCII <0>
+        .ASCII <0>
+        .ASCII  ' - 1ST FREE CELL A'
+        .ASCII  'BOVE RESIDENT MONITOR'<015>
+        .IFDEF  PDP15
+MES4K   .SIXBT  ' SYSTEM HAS EXTRA 4K%<'
+        .ENDC
+KLSC04  .SIXBT  ' SYSTEM HAS API%<'
+KLSC05  .SIXBT  ' SYSTEM HAS EAE%<'
+KLSC06  .SIXBT  ' I/O HANDLERS AVAILABLE:%<'
+KLSC07  .ASCII  <0>
+        .ASCII  <0>
+        .ASCII  ' - BOOTSTRAP RESTART '
+        .ASCII  'ADDR'<15>
+KLSC10  .ASCII  <0>
+        .ASCII  <0>
+        .ASCII  ' - ADDR OF .DAT'<15>
+KLSC11  .ASCII  <0>
+        .ASCII  <0>
+        .ASCII  ' - ^Q ADDRESS FOR MANUAL '
+        .ASCII  'DUMP'<15>
+KLSC12  .ASCII  <0>
+        .ASCII  <0>
+        .ASCII  ' - START BLOCK FOR ^Q '
+        .ASCII  'DUMP AREA'<15>
+KLSC13  .ASCII  <0>
+        .ASCII  <0>
+        .IFUND  K16
+        .IFUND  PDP15
+        .ASCII  ' - KM9 START WITH RESTART ADDRESS IN '
+        .ENDC
+        .IFDEF  PDP15
+        .IFDEF  PDP9
+        .ASCII  ' - KM9-15 START WITH RESTART ADDRESS IN '
+        .ENDC
+        .IFUND  PDP9
+        .ASCII  ' - KM15 START WITH RESTART ADDRESS IN '
+        .ENDC
+        .ENDC
+        .ENDC
+        .IFDEF  K16
+        .IFUND  PDP15
+        .ASCII  ' - KMS9 START WITH RESTART ADDRESS IN '
+        .ENDC
+        .IFDEF  PDP15
+        .IFDEF  PDP9
+        .ASCII  ' - KMS9-15 START WITH RESTART ADDRESS IN '
+        .ENDC
+        .IFUND  PDP9
+        .ASCII  ' - KMS15 START WITH RESTART ADDRESS IN '
+        .ENDC
+        .ENDC
+        .ENDC
+        .ASCII  'CELL 0'<15>
+KLSC14  .SIXBT  ' SKIP CHAIN ORDER %<'
+KLSC15  .ASCII  '     '
+        .REPT 4
+IOTPR   0
+        .IFDEF  PDP9
+KLSC17  .SIXBT  '@@@ 339 PUSH-DOWN LIST RESERVED%<'
+        .ENDC
+KLSC16  .SIXBT  '@@@ CHANNEL MAGTAPE ASSUMED BY HANDLERS%<'
+        .IFDEF  PDP9
+KLSC20  .SIXBT  '@@@ VC38 CHARACTER TABLE LOADED%<'
+        .ENDC
+/HANDLER DESCRIPTIONS
+DES1    .SIXBT  'TAPE READER: INPUT, '
+        .SIXBT  'ALL MODES, ALL FUNCTIONS<'
+DES2    .SIXBT  'PUNCH: OUTPUT, '
+        .SIXBT  'ALL MODES, ALL FUNCTIONS<'
+DES3    .SIXBT  'TELETYPE: I/O, '
+        .SIXBT  'ASCII MODES, ALL FUNCTIONS<'
+        .IFUND  PDP15
+DES4    .SIXBT  'DISK: 3 FILES, I/O, '
+        .ENDC
+        .IFDEF  PDP15
+DES4    .SIXBT  'DECDISK: 3 FILES, I/O, '
+        .ENDC
+        .SIXBT  'ALL MODES, ALL FUNCTIONS<'
+DES5    .SIXBT  'LINE PRINTER: OUTPUT, IOPS '
+        .SIXBT  'ASCII MODE, ALL FUNCTIONS<'
+DES7    .SIXBT  'CARD READER: INPUT, IOPS ASCII MODE,'
+        .SIXBT  ' ALL FUNCTIONS<'
+DES10   .SIXBT  'DECTAPE: 1 FILE, INPUT, '
+        .SIXBT  'IOPS MODES, LIMITED FUNCTIONS<'
+DES11   .SIXBT  'DECTAPE: 2 FILES, I/O,'
+        .SIXBT  ' IOPS MODES, LIM FUNCTIONS<'
+DES12   .SIXBT  'DECTAPE: 3 FILES, I/O,'
+        .SIXBT  ' ALL MODES, ALL FUNCTIONS<'
+DES13   .SIXBT  'DECTAPE: 1 FILE, I/O, '
+        .SIXBT  'ALL MODES, ALL FUNCTIONS<'
+        .IFUND  PDP15
+DES14   .SIXBT  'DISK: 1 FILE, INPUT, '
+        .ENDC
+        .IFDEF  PDP15
+DES14   .SIXBT  'DECDISK: 1 FILE, INPUT, '
+        .ENDC
+        .SIXBT  'IOPS MODES, LIM FUNCTIONS<'
+DES15   .SIXBT  'TAPE READER: INPUT, '
+        .SIXBT  'IOPS ASCII MODE, ALL FUNCTIONS<'
+DES16   .SIXBT  'PUNCH: OUTPUT, ALL MODES '
+        .SIXBT  'LESS IOPS ASCII, ALL FUNCTIONS<'
+DES17   .SIXBT  'PUNCH: OUTPUT, '
+        .SIXBT  'IOPS BINARY MODE, ALL FUNCTIONS<'
+DES21   .SIXBT  'DECTAPE: NON-FILE ORIENTED FOR F4 .OTS<'
+        .IFUND  PDP15
+DES22   .SIXBT  'DISK: 2 FILES, I/O, IOPS MODES, '
+        .ENDC
+        .IFDEF  PDP15
+DES22   .SIXBT  'DECDISK: 2 FILES, I/O, IOPS MODES, '
+        .ENDC
+        .SIXBT  'LIM FUNCTIONS<'
+        .IFUND  PDP15
+DES23   .SIXBT  'DISK: 1 FILE, I/O, ALL MODES, '
+        .ENDC
+        .IFDEF  PDP15
+DES23   .SIXBT  'DECDISK: 1 FILE, I/O, ALL MODES, '
+        .ENDC
+        .SIXBT  'ALL FUNCTIONS<'
+        .IFUND  PDP15
+DES24   .SIXBT  'DISK: NON-FILE ORIENTED FOR F4 .OTS<'
+        .ENDC
+        .IFDEF  PDP15
+DES24   .SIXBT  'DECDISK: NON-FILE ORIENTED FOR F4 .OTS<'
+        .ENDC
+DES25   .SIXBT  'MAGTAPE: 3 FILES, I/O, ALL MODES, '
+        .SIXBT  'ALL FUNCTIONS<'
+DES26   .SIXBT  'MAGTAPE: 2 FILES, I/O, IOPS MODES, '
+        .SIXBT  'LIM FUNCTIONS<'
+DES27   .SIXBT  'MAGTAPE: NON-FILE ORIENTED FOR F4 .OTS<'
+        .IFDEF  PDP9
+DES30   .SIXBT  '339 DISPLAY: I/O, ALL MODES, ALL FUNCTIONS<'
+DES31   .SIXBT  'DRUM: 3 FILES, I/O, ALL MODES, ALL FUNCTIONS<'
+DES32   .SIXBT  'DRUM: 2 FILES, I/O, IOPS MODES, '
+        .SIXBT  'LIM FUNCTIONS<'
+DES33   .SIXBT  'DRUM: 1 FILE INPUT, IOPS MODES, LIM FUNCTIONS<'
+DES34   .SIXBT  'DRUM: 1 FILE, I/O, ALL MODES, ALL FUNCTIONS<'
+        .ENDC
+DESC1   .SIXBT  'DECTAPE: 1 FILE, I/O, ALL MODES, '
+        .SIXBT  'ALL FUNCTIONS EXCEPT .MTAPE<'
+        .IFUND  PDP15
+DESC2   .SIXBT  'DISK: 1 FILE, I/O, '
+        .ENDC
+        .IFDEF  PDP15
+DESC2   .SIXBT  'DECDISK: 1 FILE, I/O, '
+        .ENDC
+        .SIXBT  'ALL MODES, ALL FUNCTIONS EXCEPT .MTAPE<'
+DESC3   .SIXBT  'MAGTAPE: 1 FILE, INPUT, IOPS MODES, ALL FUNCTIONS<'
+DESC4   .SIXBT  'VP DISPLAY: OUTPUT, ASCII AND DUMP MODES, ALL FUNCTIONS<'
+        .EJECT
+/SKIP CHAIN OCTAL TO ASCII TABLE
+SKTAB   SKTABE-SKTAB-1/3\777777+1
+        CLSF; .ASCII /CLSF/
+        MPSNE; .ASCII /MPSNE/
+        MPSK; .ASCII /MPSK/
+        SPE; .ASCII /SPE/
+        SPFAL; .ASCII /SPFAL/
+        KSF; .ASCII /KSF/
+        TSF; .ASCII /TSF/
+        RSF; .ASCII /RSF/
+        PSF; .ASCII /PSF/
+        DTDF; .ASCII /DTDF/
+        DTEF; .ASCII /DTEF/
+        DSSF; .ASCII /DSSF/
+        MTSF; .ASCII /MTSF/
+        LSDF; .ASCII /LSDF/
+        RCSF; .ASCII /RCSF/
+        RCSD; .ASCII /RCSD/
+        SDDF;   .ASCII  /SDDF/
+        .IFDEF  PDP9
+        SPDF; .ASCII /SPDF/
+        DRSF; .ASCII /DRSF/
+        DRNEF;  .ASCII  /DRNEF/
+        .ENDC
+SKTABE=.
+/SUBROUTINE TO SCAN FOR UNIT NUMBER
+KLDIRC  0
+        LAC UNITNO              /SET UP UNIT 0
+        DAC* .DTSRC
+        LAC KLCHAR
+        SAD (40         /SPACE
+        JMP KLGUNT              /GET UNIT NO
+        SAD (15         /RETURN
+        JMP* KLDIRC
+        SAD (175                /ALT MODE
+        JMP KLENTD
+        JMS KLGET
+        JMP KLDIRC+3
+KLGUNT  JMS KLGET
+        SAD (40         /SPACE
+        JMP KLGUNT
+        SAD (15         /RETURN
+        JMP* KLDIRC
+        SAD (175                /ALT MODE
+        JMP KLENTD
+        DAC KLCHAR              /SAVE
+        AND (170
+        SAD (60
+        SKP
+        JMP KLBADU              /BAD DIGIT
+        .IFDEF  PDP15
+        .IFDEF  PDP9
+        LAW     -12
+        SAD*    LST4TH          /IS RB09 DISK SYSTEM DEVICE
+        SKP                     /YES
+        JMP     KLNOTS          /NO
+        LAC     KLCHAR          /TEST FOR NON-EXISTENT UNITS 3,7
+        AND     (3
+        SAD     (3
+        JMP     KLBADU          /BAD UNIT
+KLNOTS=.
+        .ENDC
+        .ENDC
+        LAC KLCHAR
+        RTR
+        RTR
+        AND (700000             /UNIT NO
+        XOR UNITNO
+        DAC* .DTSRC
+        JMS KLGET
+        SAD (40
+        JMP .-2
+        SAD (15
+        JMP* KLDIRC
+        SAD (175
+        SKP
+        JMP KLBADU
+KLENTD  CAL+775
+        6
+        JMP* KLDIRC
+        .EJECT
+/$DIRECT N COMMAND ROUTINE
+KLDIRE  JMS KLDIRC              /DIRECTORY BLOCK
+        LAC (100
+        DAC* .DTBLK
+        LAC (KLDIR-1    /BIT MAP-1
+        DAC* .DTCA
+        LAW -400                /DIR SIZE
+        DAC* .DTWC
+        LAC (KLDBCK
+        DAC .SCOM+5             /RETURN
+        JMS CLEAR
+        LAC (KLNSEL     /SYSTEM DEV ERROR ROUTINE
+        DAC* .DSTOX
+        LAC .DTBEG
+        DAC .MED
+        JMP* .DTBEG     /TO BOOTSTRAP
+KLDBCK=.
+        .IFDEF  PDP15
+        NOP
+        .ENDC
+        CAF
+        ION
+        LAC LEVEL4
+        ISA
+        LAC (DEVNRD     /RESTORE .IOPS 4 ENTRY
+        DAC* .DSTOX
+        LAC UNITNO
+        DAC* .DTSRC     /RESTORE TO UNIT 0
+        LAC (KLDIR
+        DAC KLDIRB              /BIT MAP POINTER
+        DZM KLFREE      /COUNT BLOCKS FIRST
+        LAW -40
+        DAC KLCNTD      /WORDS IN BIT MAP
+        LAW -22
+        DAC KLCNTB      /BITS IN WORD
+        LAC* KLDIRB
+        ISZ KLDIRB      /NEXT WORD
+        SMA!RAL
+        ISZ KLFREE      /FREE BLOCK
+        ISZ KLCNTB
+        JMP .-3         /NEXT BIT
+        ISZ KLCNTD
+        JMP .-11                /NEXT WORD
+        JMS MPRINT
+        KLDIRH
+        LAC (KLDIR+40
+        DAC KLDIRF              /FILE ENTRY POINTER
+        LAC     KLDIR+203
+        AND     (70200
+        SAD     (70200
+        LAW     -30
+        SMA
+        LAW     -70
+        JMS PFILE               /PRINT FILE NAMES
+        LAC (KLDIR+240  /SECOND PART OF FILE AREA
+        DAC KLDIRF
+        LAW     -30
+        SAD     SIXROS
+        SKP
+        JMP KLDDD
+        JMS PFILE               /PRINT SYSTEM PROGRAM NAMES
+        JMP KLDDD
+PFILE   0       /PRINT OUT FILE NAMES, EXTENSIONS, & START BLOCK
+        DAC     KLCNTD  /NO OF FILE ENTRIES
+        DAC SIXROS
+KLNXTF  LAC     KLDIRF
+        TAD     (3
+        DAC     KLDIRT
+        LAC*    KLDIRT  /GET FILE COMPLETE BIT
+        SPA
+        JMP     KLFILE  /GOOD FILE
+        LAC     KLDIRT
+        TAD     (1
+        DAC     KLDIRF  /NEXT FILE
+        ISZ     KLCNTD
+        JMP     KLNXTF
+        JMP*    PFILE   /DONE
+KLFILE  LAC     (KLBUFF+2
+        DAC     KLPUTP  /KLPUT POINTER
+        DZM     KL57    /RESET COUNTER
+        LAC     (40     /SPACE
+        JMS     KLPUT
+        LAW -1
+        DAC KLCNT
+        LAW -6
+        DAC KLCHAR
+        JMS KLFSIX              /FILE NAME
+        JMS KLPUT
+        ISZ KLCHAR
+        JMP .-3
+        LAC (40
+        JMS KLPUT
+        LAW -3          /EXTENSION
+        DAC KLCHAR
+        JMS KLFSIX
+        JMS KLPUT
+        ISZ KLCHAR
+        JMP .-3
+        LAC*    KLDIRF  /BLOCK NO
+        AND     (1777
+        ISZ     KLDIRF
+        JMS     KLFOCT  /FROM OCTAL
+        LAC     (15     /CARRIAGE RETURN
+        JMS     KLPUT
+        JMS     KLWRTB  /WRITE BUFFER
+        ISZ     KLCNTD
+        JMP     KLNXTF  /NEXT FILE
+        JMP* PFILE      /RETURN
+KLDDD   JMS TYPSC               /NO. OF FREE BLOCKS
+        KLDIR0-2
+        KLFREE
+        JMP KLOK
+        .EJECT
+/DIRECTORY BUFFERS
+KLDIRH  .SIXBT  '% DIRECTORY LISTING%<'
+KLDIR0  .ASCII  <0>
+        .ASCII  <0>
+        .ASCII  '  FREE BLOCKS'<015>
+        .EJECT
+/$NEWDIR COMMAND ROUTINE
+KLNDIR  JMS KLDIRC      /FIND AND SET UNIT #
+        LAC* .DTSRC
+          AND (700000           /GET UNIT NO.
+          SNA
+          JMP KLBADU            /NO CLEAR ON 0
+          LAW -400              /400 REGISTERS
+          DAC KLCNT
+          DAC* .DTWC
+          LAC (KLDIR-1          /DIRECTORY AREA
+          DAC 10
+          DAC* .DTCA
+          DZM* 10               /CLEAR AREA
+          ISZ KLCNT
+          JMP .-2
+        JMS CLEAR
+          LAC (KLNSEL
+          DAC* .DSTOX
+          LAC (71               /BIT MAPS FOR FILES
+          DAC* .DTBLK
+        LAW -7
+        DAC KLCNT
+NDRLOP  LAC (.+3
+          DAC .SCOM+5           /RETURN
+          JMP* .DTOUT
+        .IFDEF  PDP15
+        NOP
+        .ENDC
+          ISZ* .DTBLK           
+        ISZ KLCNT
+        JMP NDRLOP
+        LAC (77600      /BLOCKS 71 TO 100
+          DAC KLDIR+3
+        .IFDEF  PDP15
+        LAC     (1777
+        SAD*    LST4TH
+        SKP
+        JMP     NDRLO1
+        DAC     KLDIR+34
+        CLC
+        DAC     KLDIR+35
+        DAC     KLDIR+36
+        DAC     KLDIR+37
+NDRLO1=.
+        .ENDC
+          LAC (.+3
+          DAC .SCOM+5           /RETURN
+          JMP* .DTOUT
+        .IFDEF  PDP15
+        NOP
+        .ENDC
+          CAF                   /CLEAN UP WHEN DONE
+          ION
+          LAC LEVEL4
+          ISA
+          LAC (DEVNRD
+          DAC* .DSTOX
+          LAC UNITNO
+          DAC* .DTSRC
+          JMP KLOK
+        .EJECT
+/$INST COMMAND ROUTINE
+KLINS   JMS KLPGSH      /WILL ONLY ACCEPT ERRORS OR NOTHING NOW
+        JMS KLTABL
+        PRGCMD
+        INSDIS
+        JMP KLBNAM      /ERROR
+        SPA
+        JMP KLBNAM              /ERROR
+        DAC KLTABP      /TABLE POINTER
+        LAC* KLTABP
+        DAC KLTABC      /TABLE SIZE
+        ISZ KLTABP
+        LAC* KLTABP     /GET BUFFER ADDRESS
+        ISZ KLTABP
+        DAC .+2         /SAVE AS MPRINT ARG
+        JMS MPRINT      /PRINT BUFFER (MANY LINES)
+        XX
+        ISZ KLTABC
+        JMP .-6         /NEXT BUFFER
+        JMP KLOK
+        .EJECT
+/
+/ PRINTING SUBROUTINE
+/       JMS MPRINT
+/       XX              /BUFFER ADDRESS
+/       (RETURN)
+/
+MPRINT  0
+        LAC* MPRINT
+        ISZ MPRINT
+        DAC KLDIRF
+        LAW -1
+        DAC KLCNT
+        DZM SIXROS      /TREAT 00 AS RUBOUT
+MSNXTM  LAC (KLBUFF+2
+        DAC KLPUTP
+        DZM KL57
+MSNXTC  JMS KLFSIX
+        SAD (45         /%=CR
+        JMP MSCRLF
+        SAD (74         /<=END
+        JMP* MPRINT
+        SAD (76         />=4 SPACES
+        JMP MSTAB
+        JMS KLPUT
+        JMP MSNXTC
+MSCRLF  LAC (15         /PUT CR IN BUFFER
+        JMS KLPUT
+        JMS KLWRTB      /PRINT LINE
+        JMP MSNXTM      /FILL NEXT LINE
+MSTAB   LAW -4          /TREAT AS 4 SPACES
+        DAC KLCNTD
+        LAC (40
+        JMS KLPUT
+        ISZ KLCNTD
+        JMP .-3
+        JMP MSNXTC
+        .EJECT
+/TABLE OF BUFFER ADDRESSES FOR INSTRUCT TYPEOUTS
+KLIMON    KLIERR-KLIMON-1\777777+1
+        MS01
+KLIERR    KLIEND-KLIERR-1\777777+1
+        MS02
+KLIEND=.
+        .EJECT
+/
+/ ROUTINES TO INITIALIZE FOR SYSTEM PROGRAMS AND CALL .SYSLD
+/
+KLLOA   LAC (100000             /NOT DDT,^S,NO SYMBOLS
+LOADLD    DAC .SCOM+6
+        CLA             /0=LOAD,GLOAD,DDT,DDTNS
+          JMP SYSLDR+1
+KLGLO   LAC (300000             /NOT DDT,GO,NO SYMBOLS
+        JMP LOADLD
+KLDDT   LAC (400000             /DDT,GO,SYMBOLS
+        JMP LOADLD
+KLDDTN  LAC (500000             /DDT,GO,NO SYMBOLS
+        JMP LOADLD
+KLEDI     LAC (1                           /EDIT=1
+          JMP SYSLDR
+KLMAC     LAC (2                           /MACRO=2
+          JMP SYSLDR
+KLPIP=.
+        .IFDEF  PDP15
+        LAC     KLPIP1
+        SPA
+        JMP     KLPIP2
+        .ENDC
+     LAC .SCOM+2        /BUILD .DEV TABLE FOR PIP
+          DAC KLDEVP
+          LAW -10               /NO. OF POSITIVE .DATS
+          DAC KLDATN
+          LAC (.DAT+1           /FIRST .DAT ENTRY
+          DAC KLDATP
+KLDEVL    LAC* KLDATP           /CONTENTS OF .DAT ENTRY
+          AND (77777
+          SNA
+          JMP KLNODT /NO .DAT ENTRY
+          DAC KLDATD
+        AND (77700
+        SZA
+        JMP BCHPR               /ONLY DEV HANDLER LOADED
+        LAC KLDATD
+        .IFUND  PDP15
+          RCL
+          TAD KLDATD /TIMES 3
+          TAD .IOTAB
+          TAD (1
+          XOR (LAC
+          DAC .+1
+          XX                    /MODIFIED LAC .IOTAB+1
+          AND (375760           /6 BIT TRIMMED
+          RCR
+          RTR
+          RAR
+          DAC KLDATD
+          AND (77               /LAST CHAR
+          DAC KLCHAR
+          LAC KLDATD
+          RCR
+          AND (7700             /FIRST CHAR
+          XOR KLCHAR
+        .ENDC
+        .IFDEF  PDP15
+        JMS     COMP.I
+        DAC     .+1
+        XX
+        RTR
+        RTR
+        RTR
+        AND     (7777
+        .ENDC
+          SKP
+KLNODT    CLA
+          DAC* KLDEVP           /ENTRY IN .DEV TABLE
+          ISZ KLDEVP
+          ISZ KLDATP
+          ISZ KLDATN /NEXT .DAT
+          JMP KLDEVL
+          LAC KLDEVP
+          DAC .SCOM+2           /UPDATE LOWER BOUND
+KLPIP2  LAC (3          /PIP=3
+          JMP SYSLDR
+BCHPR   LAC BCHSIX      /FORCE PR OR CD IF BATCH DEVICE
+        JMP KLNODT+1
+KLF4      LAC (4                           /F4=4
+          JMP SYSLDR
+KLSGE     LAC (5                           /SGEN=5
+          JMP SYSLDR
+KLDUM     LAC (6                /DUMP=6
+          JMP SYSLDR
+KLUPDT  LAC (7                  /UPDATE=7
+          JMP SYSLDR
+KLCONV    LAC (10               /CONV=10
+          JMP SYSLDR
+KLMACA  LAC (11         /MACROA=11
+        JMP SYSLDR
+KLF4A   LAC (12         /F4A=12
+        JMP SYSLDR
+        .IFDEF  PDP15
+/MACROI CALL
+KLMACI  LAC     (201    /MACROI START BLOCK
+        JMP     KMFI
+KLF4I   LAC     (141    /F4I START BLOCK
+KMFI    DAC*    .DTBLK
+        LAC     .SCOM
+        AND     (60000
+        SZA
+        JMP     KLBNAM
+        LAW     -17645  /1-17645
+        DAC*    .DTWC
+        DZM*    .DTCA   /CA=1
+        LAC     UNITNO  /(21000
+        DAC*    .DTSRC
+        LAC     (HLT
+        DAC*    .DSTOP  /HLT IF ERROR
+        LAC     LBEG    /CONT. AT .DTBEG
+        DAC*    .DSTOX
+LBEG    JMP*    .DTBEG
+        .ENDC
+KLEXEC  JMS KLPGSH      /GET FILE NAME
+        LAC COMAND
+        SNA!RCL
+        JMP KLWHAT
+        DAC SAVEC
+        AND (770000     /CHAR 1
+        DAC SAVE
+        LAC SAVEC
+        RCL
+        DAC SAVEC
+        AND (7700       /CHAR 2
+        XOR SAVE
+        DAC SAVE
+        LAC SAVEC
+        RCL
+        AND (70         /CHAR 3 - PART 1
+        XOR SAVE
+        DAC SAVE
+        LAC COMAND+1
+        RTL
+        RTL
+        DAC SAVEC
+        AND (7          /CHAR 3 - PART 2
+        XOR SAVE
+        DAC .SCOM+7
+        LAC SAVEC
+        AND (770000     /CHAR 4
+        DAC SAVE
+        LAC SAVEC
+        RCL
+        AND (7700       /CHAR 5
+        XOR SAVE
+        DAC SAVE
+        LAC COMAND+2
+        RTL
+        RTL
+        RTL
+        RTL
+        AND (77         /CHAR 6
+        XOR SAVE
+        DAC .SCOM+10
+        .IFUND  PDP15
+        LAC XCTEXT
+        .ENDC
+        .IFDEF  PDP15
+/FOR NEW EXECUTE, COMPARE SYSDEV TO .DAT-4
+/THROUGH .IOTAB. IF 1ST 2 CHARS. ARE =,
+/SET .SCOM+11 = SCX RATHER THAN XCT
+        LAC     .DAT-4
+        AND     (77777
+        JMS     COMP.I
+        DAC     KCK4
+        LAC     SYSDEV
+        JMS     COMP.I
+        DAC     .+1
+        XX              /SYSDEV
+        AND     (777700 /CHAR 1,2
+        DAC     KLDATD          /TEMP
+KCK4    XX              /.DAT-4
+        AND     (777700 /CHAR 1,2
+        XOR     KLDATD
+        SNA!CLA         /XCT
+        CLC             /SAME:/XCS
+        TAD     XCTEXT
+        .ENDC
+        DAC .SCOM+11
+        DZM* .SCOM+1
+        ISZ .SCOM+1
+        ISZ .SCOM+2
+        LAC (13         /EXECUTE=13
+        JMP SYSLDR
+KLCHA   LAC (14         /CHAIN=14
+        JMP SYSLDR
+KLPATC  LAC (15         /PATCH=15
+        JMP SYSLDR
+        .EJECT
+        .IFDEF  PDP15
+/COMPUTE 'LAC .IOTAB+2N' WHERE C(AC) = N
+COMP.I  0
+        RCL
+        TAD     .IOTAB
+        TAD     (1
+        XOR     (LAC
+        JMP*    COMP.I
+        .ENDC
+        .EJECT
+/SYSTEM LOADER ROUTINE
+SYSLDR  DZM .SCOM+6     /ENTRY FOR NON-ZERO PROGRAM CODES
+        DAC .SCOM+5     /ENTRY FOR ZERO PROGRAM CODES
+          CAL+1775          /SETUP ^C
+          1
+CTLCX   .EXITZ+200000
+          0
+        CAL+775
+        12
+        JMS CLEAR
+        LAC .SCOM+4
+        XOR (40000              / NON-RES KM9 OUT
+        DAC .SCOM+4
+/BUILD CONFIGURATION TABLE FOR .SYSLD
+          LAC* .IOTAB                      /NO OF ENTRIES
+          TAD (1                /DON'T WANT NON
+          DAC .T4
+        .IFUND  PDP15
+          DAC KLCNT             /NO OF CONVERSIONS
+        .ENDC
+        .IFDEF  PDP15
+        DAC     KLGETP
+        .ENDC
+          TAD .SCOM+3
+          DAC KLDEVP /POINTS TO NEW TABLE
+          LAC .IOTAB
+        .IFUND  PDP15
+          TAD (4
+        .ENDC
+        .IFDEF  PDP15
+        TAD     (3
+        .ENDC
+          DAC KLTABP /FIRST GOOD ENTRY
+        .IFNEG .-13400
+        JMP KLSQZE
+        .LOC 13400
+        .ENDC
+KLSQZE    DZM* KLDEVP           /CLEAR ENTRY
+          LAW -3
+          DAC KLDEVN /3 CHARS
+          LAC KLTABP
+        .IFUND  PDP15
+          DAC KLGETP /KLGET POINTER
+          LAW -1
+          DAC KLGET5 /KLGET COUNTER
+KLSQZN    JMS KLGET
+        .ENDC
+        .IFDEF  PDP15
+        DAC     KLDIRF
+        DZM     SIXROS
+        LAW     -1
+        DAC     KLCNT
+KLSQZN  JMS     KLFSIX
+        .ENDC
+          AND SQ77               /6 BIT TRIMMED
+          DAC KLCHR2
+          DAC KLCHAR /SAVE
+          AND SQ40
+          SNA
+          JMP KLSQOK /A-Z
+          LAC KLCHAR
+          AND SQ20
+          SNA
+          JMP KLSQ.%
+        LAW 17755
+          TAD KLCHAR /0-9
+          DAC KLCHAR
+          JMP KLSQOK
+KLSQ.%    LAC SQ33
+          DAC KLCHAR
+          LAC KLCHR2 /ACTUAL CHAR
+          SAD SQ56               /.
+          ISZ KLCHAR /%
+KLSQOK    LAC* KLDEVP           /PREVIOUS CHARS
+          RCL                   /TIMES 50(8)
+          RTL
+          DAC KLCHR2
+          RTL
+          TAD KLCHR2
+          TAD KLCHAR /NEW CHAR
+          DAC* KLDEVP
+          ISZ KLDEVN /3 TIMES
+          JMP KLSQZN
+          XOR SQ4TH                      /IS SECOND WD
+          DAC* KLDEVP
+          LAC KLTABP
+        .IFUND  PDP15
+          TAD SQ3
+        .ENDC
+        .IFDEF  PDP15
+        TAD     (2
+        .ENDC
+          DAC KLTABP /NEXT ENTRY
+          ISZ KLDEVP
+        .IFUND  PDP15
+          ISZ KLCNT             /ANY MORE
+        .ENDC
+        .IFDEF  PDP15
+        ISZ     KLGETP
+        .ENDC
+          JMP KLSQZE
+          LAC SYSBLK /GET SYSTEM LOADER
+          DAC* .DTBLK
+          LAC SYSTAR
+          DAC* .DTCA
+          LAC SYSIZE
+          DAC* .DTWC
+          LAC UNITNO
+        DAC* .DTSRC
+          LAC .SCOM+5           /SAVE PROG CODE
+        DAC .T1
+          LAC .DTBEG            /ON ERROR
+          DAC .MED
+          LAC SQJMPL              /RETURN
+          DAC .SCOM+5
+          JMP* .DTBEG
+SQ77    77
+SQ40    40
+SQ20    20
+SQ33    33
+SQ56    56
+SQ4TH   400000
+        .IFUND  PDP15
+SQ3     3
+        .ENDC
+SQJMPL  SQJMP
+        .EJECT
+/STORAGE CONSTANTS AND COUNTERS
+KLCHAR    0                                /LAST CHARACTER
+KLCHR2    0                                /INTERMEDIATE CHAR STORAGE
+KLCNT     0                                /COUNTER
+KLCOMP    0                                /COMMAND POINTER
+KLDATN    0                                /.DAT NUMBER
+KLDATP    0                                /.DAT POINTER
+KLDOLR    0                                /$ SWITCH
+KLGETP    0                                /KLGET POINTER
+KLGET5    0                                /KLGET COUNTER
+KLPUTP    0                                /KLPUT POINTER
+KLTABC    0                                /TABLE COUNTER
+KLTABP    0                                /TABLE POINTER
+SAVE=.
+SAVEC=.+1
+KLWD1     0                                /TEMP FOR KLPUT
+KLWD2     0                                /TEMP FOR KLPUT
+KLWD3     0                                /TEMP FOR KLPUT
+KL57      0                                /KLPUT COUNTER
+KLDEVN    0                                /DEVICE NUMBER
+KLDEVP    0                     /.DEV ENTRY
+BANKBT    0                     /BANK BITS
+KLDEVC    0                     /DEVICE CODE
+KLDATD    0                     /DAT DIGITS
+KLSIGN    0                     /SIGN STORAGE
+KLDIRB    0                     /BIT MAP ADDRESS
+KLDIRF    0                     /FILE MAP ADDRESS
+KLCNTD    0                     /COUNTER
+KLDIRT    0                     /TEMP-STORAGE
+KLCNTB    0                     /BIT COUNTER
+KLFREE    0                     /FREE BLOCK COUNTER
+KLSUPR    40                    /ZERO SUPPRESSION CHAR
+TVCNT     0                     /NO. OF TRANSFER VECTORS
+UNIT      0                     /UNIT NO. ON GET
+SIXROS  0
+KLCNTT  0
+KLCNTX  0
+KLPOS   0
+SINGOK  0
+.DSTOP    17704
+DTSTOP=17705
+.DSTOX    17705
+.DTBEG    17663
+SYSBLK    56
+SYSTAR    13377
+SYSIZE    773542
+SYSDEV    11            /POINTS TO ENTRY IN .IOTAB (COMPUTE)
+        .IFUND  PDP15
+SKPBLK    44
+IOBLK   55
+        .ENDC
+        .IFDEF  PDP15
+SKPBLK  42
+IOBLK   46
+        .ENDC
+SKPSTR    .SIZE
+.IOTAB    .SIZE
+        .IFUND  PDP15
+KLNONE  .ASCII  'NONE'
+.LDIAG  JMP     .DIAG
+        .ENDC
+        .IFDEF  PDP15
+KLNONE  .SIXBT  'NONE'
+        .ENDC
+ON      .ASCII  /ON/
+OFF     .ASCII  /OFF/
+MT7     .ASCII  /7/
+        .LOC .-1
+MT9     .ASCII  /9/
+        .LOC .-1
+SWI     0       /API,VC38,339,OR CHANNEL
+PDPONT  0       /339 PUSH DOWN POINTER
+VCPONT  0       /VC38 TABLE POINTER
+KLMT    0
+KL39    0
+        .IFDEF  PDP15
+LST4TH  17774
+LST3RD  17775
+LST2ND  17776
+        .ENDC
+STOPER  17777
+NOTPR   0
+BCHSIX  0
+BCHADR  0
+BATCH   0               /BATCH PROCESSING SWITCH
+RELOC   0               /NEG RELOCATION FACTOR
+        .IFUND  PDP15
+BTCH    .ASCII  <0><0>'*'
+APR     .ASCII  /PR/
+        .LOC .-1
+ACD     .ASCII  /CD/
+        .LOC .-1
+        .ENDC
+        .IFDEF  PDP15
+BTCH    .SIXBT  '@@*'
+APR     .SIXBT  'PR'
+ACD     .SIXBT  'CD'
+CMCOU   -24
+APR1    .ASCII  /PR/
+        .LOC    .-1
+ACD1    .ASCII  /CD/
+        .LOC    .-1
+        .ENDC
+SPR     .SIXBT  /@PR/
+SCD     .SIXBT  /@CD/
+XCTEXT  .SIXBT  /XCT/
+        .EJECT
+/INSTRUCT TYPEOUTS IN .SIXBT
+/NOTE:  % (45) - CARRIAGE-RETURN
+/       < (74) - END MESSAGE
+/       > (76) - FOUR SPACES
+MS01=.
+        .IFUND  K16
+        .IFUND  PDP15
+        .SIXBT  '% KM9 COMMANDS:'
+        .ENDC
+        .IFDEF  PDP15
+        .IFUND  PDP9
+        .SIXBT  '% KM15 COMMANDS:'
+        .ENDC
+        .IFDEF  PDP9
+        .SIXBT  '% KM9-15 COMMANDS:'
+        .ENDC
+        .ENDC
+        .ENDC
+        .IFDEF  K16
+        .IFUND  PDP15
+        .SIXBT  '% KMS9 COMMANDS:'
+        .ENDC
+        .IFDEF  PDP15
+        .IFUND  PDP9
+        .SIXBT  '% KMS15 COMMANDS:'
+        .ENDC
+        .IFDEF  PDP9
+        .SIXBT  '% KMS9-15 COMMANDS:'
+        .ENDC
+        .ENDC
+        .ENDC
+        .SIXBT  '%>LOG(L): USER COMMENTS TERMINATED BY ALTMODE%>'
+        .SIXBT  'SCOM(S): SYSTEM INFO%>INSTRUCT(I): LIST OF '
+        .SIXBT  'MONITOR COMMANDS%>INSTRUCT(I) ERRORS'
+        .SIXBT  ': DESCRIPTION OF ERROR CODES%>REQUEST(R), REQUEST'
+        .SIXBT  '(R) PRGNAM: .DAT SLOT USAGE%>REQUEST(R) USER:'
+        .SIXBT  ' POSITIVE .DAT SLOT USAGE%>ASSIGN(A) DEVN A,B,'
+        .SIXBT  '.../ETC.: .DAT SLOT MODS%>DIRECT(D), DIRECT'
+        .SIXBT  '(D) M: DIRECTORY OF UNIT 0 OR M OF SYSTEM DEVICE%>'
+        .SIXBT  'NEWDIR(N) M: CLEAR DIRECTORY OF UNIT M OF SYSTEM DEVICE%>'
+        .SIXBT  'QDUMP(Q): SET TO SAVE CORE (^Q) ON .IOPS ERROR%'
+        .SIXBT  '>HALT(H): SET TO HALT ON .IOPS ERROR%>^QN: SAVE '
+        .SIXBT  'CORE ON UNIT N%>GET(G) N: RESTORE CORE FROM '
+        .SIXBT  'UNIT N AND RESTART%>GET(G) N X: RESTORE '
+        .SIXBT  'CORE FROM UNIT N AND START AT X%>GET(G) N '
+        .SIXBT  'HALT(H):RESTORE CORE FROM UNIT N AND HALT%'
+        .SIXBT  '>API ON/OFF: CHANGE STATE OF API%'
+        .IFDEF  PDP9
+        .SIXBT  '>339 ON/OFF: DO/DONT SETUP PUSH DOWN LIST FOR 339%'
+        .SIXBT  '>VC38 ON/OFF: DO/DONT SETUP CHARACTER TABLE FOR 339%'
+        .ENDC
+        .SIXBT  '>CHANNEL 7/9: SETUP DEFAULT ASSUMPTION FOR MAGTAPE%'
+        .IFUND  K16
+        .IFUND  PDP15
+        .SIXBT  '>^C: RESTORE KM9%>^P: USER RESTART% KM9'
+        .ENDC
+        .IFDEF  PDP15
+        .IFUND  PDP9
+        .SIXBT  '>^C: RESTORE KM15%>^P: USER RESTART% KM15'
+        .ENDC
+        .IFDEF  PDP9
+        .SIXBT  '>^C: RESTORE KM9-15%>^P: USER RESTART% KM9-15'
+        .ENDC
+        .ENDC
+        .ENDC
+        .IFDEF  K16
+        .IFUND  PDP15
+        .SIXBT  '>^C: RESTORE KMS9%>^P: USER RESTART% KMS9'
+        .ENDC
+        .IFDEF  PDP15
+        .IFUND  PDP9
+        .SIXBT  '>^C: RESTORE KMS15%>^P: USER RESTART% KMS15'
+        .ENDC
+        .IFDEF  PDP9
+        .SIXBT  '>^C: RESTORE KMS9-15%>^P: USER RESTART% KMS9-15'
+        .ENDC
+        .ENDC
+        .ENDC
+        .SIXBT  ' PROG LOADING COMMANDS AND PROGNAM FOR'
+        .SIXBT  ' REQUEST COMMAND%>LOAD: LINK LOAD AND WAIT FOR ^S%>GLOAD:'
+        .SIXBT  ' LINK LOAD AND GO%>DDT: LINK LOAD WITH'
+        .SIXBT  ' SYMBOLS AND GO TO DDT%>DDTNS: LINK LOAD '
+        .SIXBT  'W/O SYMBOLS AND GO TO DDT%>MACRO: SYMBOLIC'
+        .IFUND  PDP15
+        .SIXBT  ' MACRO ASSEMBLER%>MACROA: ABBREVIATED SYMBOLIC'
+        .ENDC
+        .IFDEF  PDP15
+        .SIXBT  ' MACRO ASSEMBLER%>MACROI: 8K DECTAPE I/O'
+        .ENDC
+        .SIXBT  ' MACRO ASSEMBLER%>F4: FORTRAN IV COMPILER'
+        .IFUND  PDP15
+        .SIXBT  '%>F4A: ABBREVIATED FORTRAN IV COMPILER'
+        .ENDC
+        .IFDEF  PDP15
+        .SIXBT  '%>F4I: 8K DECTAPE I/O FORTRAN IV COMPILER'
+        .ENDC
+        .SIXBT  '%>EDIT: TEXT EDITOR%>PIP: PERIPHERAL'
+        .SIXBT  ' INTERCHANGE PROG%>SGEN: SYSTEM GENERATOR'
+        .SIXBT  '%>DUMP: BULK STOR DEV DUMP%>UPDATE: '
+        .IFUND  PDP15
+        .SIXBT  'LIBR FILE UPDATE%>CONV: 7-TO-9 CONVERTER%'
+        .ENDC
+        .IFDEF  PDP15
+        .SIXBT  'LIBR FILE UPDATE%'
+        .SIXBT  '>SRCCOM: SOURCE COMPARE%'
+        .SIXBT  '>EDITVP: SCOPE EDITOR%'
+        .ENDC
+        .SIXBT  '>PATCH: SYSTEM TAPE PATCH ROUTINE%'
+        .SIXBT  '>EXECUTE(E) FILE: LOAD AND RUN FILE XCT%'
+        .SIXBT  '>CHAIN: XCT CHAIN BUILDER%'
+        .IFUND  K16
+        .IFUND  PDP15
+        .SIXBT  ' KM9: BATCH%>BATCH(B) DV: '
+        .ENDC
+        .IFDEF  PDP15
+        .IFDEF  PDP9
+        .SIXBT  ' KM9-15: BATCH%>BATCH(B) DV: '
+        .ENDC
+        .IFUND  PDP9
+        .SIXBT  ' KM15: BATCH%>BATCH(B) DV: '
+        .ENDC
+        .ENDC
+        .ENDC
+        .IFDEF  K16
+        .IFUND  PDP15
+        .SIXBT  ' KMS9: BATCH%>BATCH(B) DV: '
+        .ENDC
+        .IFDEF  PDP15
+        .IFDEF  PDP9
+        .SIXBT  ' KMS9-15: BATCH%>BATCH(B) DV: '
+        .ENDC
+        .IFUND  PDP9
+        .SIXBT  ' KMS15: BATCH%>BATCH(B) DV: '
+        .ENDC
+        .ENDC
+        .ENDC
+        .SIXBT  'ENTER BATCH MODE WITH DV AS BATCH DEV%'
+        .SIXBT  '>>DV: PR = PAPER TAPE READER%>>>CD '
+        .SIXBT  '= CARD READER%>$JOB: CONTROL COMMAND'
+        .SIXBT  ' WHICH SEPARATES JOBS%>$DATA: BEGINNING'
+        .SIXBT  ' OF DATA %'
+        .SIXBT  '>$END: END OF DATA%>$EXIT: LEAVE BATCH'
+        .SIXBT  ' MODE%>^T: SKIP TO NEXT JOB%>^C: '
+        .SIXBT  'LEAVE BATCH MODE%<'
+MS02=.
+        .IFUND  K16
+        .IFUND  PDP15
+        .SIXBT  '% KM9 - .IOPS%> 0 ILL FUNCTION CAL'
+        .ENDC
+        .IFDEF  PDP15
+        .IFDEF  PDP9
+        .SIXBT  '% KM9-15 - .IOPS%> 0 ILL FUNCTION CAL'
+        .ENDC
+        .IFUND  PDP9
+        .SIXBT  '% KM15 - .IOPS%> 0 ILL FUNCTION CAL'
+        .ENDC
+        .ENDC
+        .ENDC
+        .IFDEF  K16
+        .IFUND  PDP15
+        .SIXBT  '% KMS9 - .IOPS%> 0 ILL FUNCTION CAL'
+        .ENDC
+        .IFDEF  PDP15
+        .IFDEF  PDP9
+        .SIXBT  '% KMS9-15 - .IOPS%> 0 ILL FUNCTION CAL'
+        .ENDC
+        .IFUND  PDP9
+        .SIXBT  '% KMS15 - .IOPS%> 0 ILL FUNCTION CAL'
+        .ENDC
+        .ENDC
+        .ENDC
+        .SIXBT  ' - CAL ADDR%> 1 CAL* ILL - CAL ADDR%>'
+        .SIXBT  ' 2 .DAT SLOT ERROR - CAL ADDR%> 3 ILL '
+        .SIXBT  'INTERRUPT - I/O STATUS REGISTER%> 4 DEV'
+        .SIXBT  ' NOT READY - TYPE ^R WHEN READY%> 5 '
+        .SIXBT  'ILL .SETUP CAL - CAL ADDR%> 6 ILL'
+        .SIXBT  ' HANDLER FUNCTION%> 7 ILL DATA MODE - '
+        .SIXBT  'CAL ADDR%>10 FILE STILL ACTIVE - CAL ADD'
+        .SIXBT  'R%>11 SEEK/ENTER NOT EXECUTED - CAL ADD'
+        .SIXBT  'R%>12 UNRECOVERABLE DECTAPE ERROR - STAT'
+        .SIXBT  'US REG B AND UNIT NO.%>13 FILE NOT FOUND - CAL '
+        .SIXBT  'ADDR%>14 DIRECTORY FULL - CAL ADDR%'
+        .SIXBT  '>15 DECTAPE FULL - CAL ADDR%>16 OUTPUT '
+        .SIXBT  'BUFFER OVERFLOW - CAL ADDR%>17 TOO MANY'
+        .SIXBT  ' FILES FOR HANDLER - CAL ADDR%>20 DISK FAILURE '
+        .SIXBT  '- DISK STATUS REG%>21 ILL DISK ADDR '
+        .SIXBT  '- CAL ADDR%>'
+        .SIXBT  '22 TWO OUTPUT FILES ON ONE UNIT - CAL ADDR%>'
+        .SIXBT  '23 ILL WORD PAIR COUNT - CAL ADDR%>'
+        .IFDEF  PDP9
+        .SIXBT  '24 NO PUSH-DOWN LIST FOR 339 - CAL ADDR%>'
+        .SIXBT  '25 ILL DRUM SECTOR - CAL ADDR%>'
+        .SIXBT  '26 ILL DRUM UNIT - CAL ADDR%>'
+        .ENDC
+        .SIXBT  '27 ILL DISK UNIT - CAL ADDR%>30 API '
+        .SIXBT  'SOFTWARE LEVEL ERROR - API STATUS REG%'
+        .SIXBT  '>31 NON-EXISTENT MEMORY REF - PC '
+        .SIXBT  '%>32 MEMORY PROTECT VIOLATION - PC'
+        .SIXBT  '%>33 MEMORY PARITY ERROR - PC%'
+        .SIXBT  '>34 POWER FAIL SKIP NOT SETUP - PC%>'
+        .IFDEF  PDP9
+        .SIXBT  '35 ILL DRUM SIZE - CAL ADDR%>'
+        .ENDC
+        .SIXBT  '37 LINE OVFLO - CAL ADDR%>'
+        .SIXBT  '40 HEADER LABEL ERROR - CAL ADDR%>'
+        .SIXBT  '41 DIRECTORY FORMAT ERROR - CAL ADDR%>'
+        .SIXBT  '42 ACCESSIBILITY MAP OVFLO - CAL ADDR%>'
+        .SIXBT  '43 DIRECTORY RECORDING ERROR - CAL ADDR%>'
+        .SIXBT  '44 LOGICAL EOT FOUND - CAL ADDR%>'
+        .SIXBT  '45 LONG INPUT RECORD - CAL ADDR%>'
+        .SIXBT  '46 ATTEMPT TO DELETE SYSTEM FILE - CAL ADDR%>'
+        .SIXBT  '47 ILL HORIZONTAL TAB - CAL ADDR%>'
+        .SIXBT  '61 PARITY ERROR IN DIRECTORY OR FILE '
+        .SIXBT  'BIT MAP - CAL ADDR%'
+        .SIXBT  ' LOADER ERRORS - .LOAD OR .SYSLD%> 1 MEM'
+        .SIXBT  'ORY OVERFLOW%> 2 DATA ERROR%> 3 SUBR'
+        .SIXBT  ' NOT FOUND%> 4 .DAT SLOT ASSIGNMENT ERROR% OBJECT '
+        .SIXBT  'TIME SYSTEM ERRORS - .OTS%> 5 ILL REAL '
+        .SIXBT  'SQUARE ROOT ARG%> 6 ILL DOUBLE SQUARE ROOT '
+        .SIXBT  'ARG%> 7 ILL INDEX IN COMPUTED GOTO%>10 '
+        .SIXBT  'ILL I/O DEV #%>11 ILL INPUT DATA%'
+        .SIXBT  '>12 ILL FORMAT STATEMENT%>13 ILL REAL '
+        .SIXBT  'LOG ARG%>14 ILL DOUBLE LOG ARG%>'
+        .SIXBT  '15 ZERO TO ZERO OR NEGATIVE POWER'
+        .IFUND  PDP15
+        .SIXBT  ' % EXECUTE ERRORS - .SEG%'
+        .SIXBT  '> 1 CHAIN CANNOT CALL ITSELF%'
+        .SIXBT  '> 2 ILL EOF%> 3 ILL EOM%> 4 READ ERROR%'
+        .SIXBT  '> 5 CHAIN AND COMMON TOO LARGE%<'
+        .ENDC
+        .IFDEF  PDP15
+        .SIXBT  ' %<'
+        .ENDC
+        .END
