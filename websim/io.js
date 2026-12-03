@@ -831,7 +831,7 @@ function clear_all_flags(devices) {
 	
 	// Clear system stuff
 	let sysflag = devices.sysflag;
-	sysflag.r_flag_memm = 0;
+	//sysflag.r_flag_memm = 0;
 	
 	// Clear RTC stuff
 	let rtc = devices.rtc;
