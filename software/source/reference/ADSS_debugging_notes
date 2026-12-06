@@ -32,10 +32,14 @@ Startup seqeuence:
 Idle loop address: 00255
 ERR # Printout wait address: 00444
 IOPS Printout wait address: 00434
+DIAG entrypoint: 00317
 Buggy loop: 05165
 RB wait: 17743
 Bootloader exit point: 017752
 Bootload load execute: 017741
 ADSS entry address #1: 04732
 ADSS entry address #2: 05106
+Print bug: 013222
+CAF: 00631
 
+FIX EMIR BUG!

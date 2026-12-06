@@ -318,7 +318,7 @@ function latch(cpu, devices) {
 		if (cpu.r_state[5]) {
 			
 			// Log operation
-			logValue("L: " + cpu.r_reg_link + " AC: " + oct18(cpu.r_reg_ac) + " MQ: " + oct18(cpu.r_reg_mq) + " SC: " + oct18(cpu.r_reg_step) + " ISR: " + disassemble(cpu.r_reg_ir, cpu.s_addr_bus));
+			logValue("L: " + cpu.r_reg_link + " MM: " + device_states.sysflag.r_flag_memm + " RS: " + device_states.sysflag.r_flag_rest_pending + " EM: " + device_states.sysflag.r_flag_emir_pending + " AC: " + oct18(cpu.r_reg_ac) + " MQ: " + oct18(cpu.r_reg_mq) + " SC: " + oct18(cpu.r_reg_step) + " ISR: " + disassemble(cpu.r_reg_ir, cpu.s_addr_bus));
 			
 			if (cpu.s_addr_bus == breakpoint_addr) {
 				cpu.front_panel_ctrl.halt_step = 100;
@@ -1337,7 +1337,6 @@ function decode(input) {
 			//  EXTERNAL -> MA
 			//  STEP_SRV_DRQ_COUNT_READ -> NEXT
 			// ELSE IF INTERRUPT_REQ:
-			//  1 -> INTERRUPT_DETECT
 			//  EXT_ON -> ADDR_REG_MODE
 			//  0 -> MA
 			//  STEP_SRV_IRQ_SAVE_PC -> NEXT
@@ -1365,7 +1364,7 @@ function decode(input) {
 				} else if (interrupt_req) {
 					
 					// Raise interrupt detect pulse
-					interrupt_detect = 1;
+					//interrupt_detect = 1;
 					
 					// Put zero on the bus
 					bus_output_select = BUS_SELECT_ALU;
@@ -2140,10 +2139,11 @@ function decode(input) {
 				
 			// Store the contents of MB, OB into core
 			// (OB OR MB) -> CORE[MA]
+			//  1 -> INTERRUPT_DETECT
 			// STEP_SRV_IRQ_MA_PC_INC -> NEXT
 			case STEP_SRV_IRQ_WRITE_PC:
 			
-			// Put the ALU onto the bus
+				// Put the ALU onto the bus
 				bus_output_select = BUS_SELECT_ALU;
 				alu_op_select = ALU_OR;
 				
@@ -2151,6 +2151,9 @@ function decode(input) {
 				select_pc_ma = ADDR_SELECT_MA;
 				write_core = 1;
 				latch_mb = 1;
+				
+				// Raise interrupt detect pulse
+				interrupt_detect = 1;
 			
 				next_step = STEP_SRV_IRQ_MA_PC_INC;
 				break;

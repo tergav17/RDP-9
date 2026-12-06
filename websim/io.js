@@ -452,7 +452,7 @@ function io_propagate(cpu, devices) {
 		
 			rb = devices.rb;
 			if (iot_rising) {
-				console.log("RB IOT: " + device + ", " + subdevice + ", "  + pulse);
+				//console.log("RB IOT: " + device + ", " + subdevice + ", "  + pulse);
 			}
 			
 			if (pulse & 001) {
@@ -490,7 +490,7 @@ function io_propagate(cpu, devices) {
 			
 			if (pulse & 004) {
 				if (subdevice == 0 && iot_falling) {
-					console.log("Writing TSA register with data " + data_in);
+					//console.log("Writing TSA register with data " + data_in);
 					sector_ones = getbit(data_in, 0, 4);
 					sector_tens = getbit(data_in, 4, 4);
 					track_ones = getbit(data_in, 8, 4);
@@ -512,8 +512,8 @@ function io_propagate(cpu, devices) {
 						rb.r_rb_status = rb_set_ef(rb.r_rb_status | (1 << RB_STAT_IADDR));
 					} else {
 						
-						console.log("Load sector: " + sector);
-						console.log("Load track: " + track);
+						//console.log("Load sector: " + sector);
+						//console.log("Load track: " + track);
 						
 						// Update track and pointer
 						rb.r_rb_pointer = (sector + (80 * track)) * 64;
@@ -554,7 +554,7 @@ function io_propagate(cpu, devices) {
 			// DBR
 			if (pulse & 004 && subdevice & 002 && iot_pulse) {
 				// Async set of restore
-				console.log("REST set");
+				//console.log("REST set @" + oct18(cpu_state.r_reg_pc-1));
 				sysflag.r_flag_rest_pending = 1;
 			}
 			
@@ -652,7 +652,7 @@ function io_propagate(cpu, devices) {
 			if (pulse & 002 && iot_pulse) {
 				extrn = 1;
 				cpu.s_device_bus = assert(cpu.s_device_bus, tty.r_keyboard_buffer);
-				console.log("Asserting: " + tty.r_keyboard_buffer);
+				//console.log("Asserting: " + tty.r_keyboard_buffer);
 				tty.r_keyboard_flag = 0;  
 			}
 			
@@ -731,19 +731,19 @@ function io_propagate(cpu, devices) {
 			// Set extended mode flag
 			if (pulse & 002 && iot_falling) {
 				sysflag.r_flag_memm = 1;
-				//console.log("MEMM on");
+				//console.log("MEMM on @" + oct18(cpu_state.r_reg_pc-1));
 			}
 			
 			// Reset extended mode flag
 			if (pulse & 004 && iot_falling) {
 				sysflag.r_flag_memm = 0;
-				//console.log("MEMM off");
+				//console.log("MEMM off @" + oct18(cpu_state.r_reg_pc-1));
 			}
 			
 			// Set EMIR pending
-			if (subdevice & 002 && iot_pulse) {
+			if (subdevice & 002 && pulse & 002 && iot_pulse) {
 				sysflag.r_flag_emir_pending = 1;
-				//console.log("EMIR set");
+				//console.log("EMIR set @" + oct18(cpu_state.r_reg_pc-1));
 			}
 		
 			break;
@@ -806,7 +806,7 @@ function io_propagate(cpu, devices) {
 		}
 	}
 	if (devices.r_interrupt_req) {
-		console.log("IRQ!");
+		//console.log("IRQ!");
 	}
 	
 	cpu.s_iot_extrn = extrn;
