@@ -490,7 +490,7 @@ function io_propagate(cpu, devices) {
 			
 			if (pulse & 004) {
 				if (subdevice == 0 && iot_falling) {
-					//console.log("Writing TSA register with data " + data_in);
+					console.log("Writing TSA register with data " + data_in.toString(16) + "  @" + oct18(cpu_state.r_reg_pc-1));
 					sector_ones = getbit(data_in, 0, 4);
 					sector_tens = getbit(data_in, 4, 4);
 					track_ones = getbit(data_in, 8, 4);
@@ -510,6 +510,7 @@ function io_propagate(cpu, devices) {
 						// Not a valid address
 						console.log("Tried to load invalid address!");
 						rb.r_rb_status = rb_set_ef(rb.r_rb_status | (1 << RB_STAT_IADDR));
+						breakpoint_addr = cpu_state.r_reg_pc;
 					} else {
 						
 						//console.log("Load sector: " + sector);
@@ -710,7 +711,7 @@ function io_propagate(cpu, devices) {
 					tty.printer_delay = 500;
 					aux_output(data_in & 0177);
 				} else {
-					tty.printer_delay = 10000;
+					tty.printer_delay = 50000;
 					uart_output(data_in & 0177);
 				}
 			}
