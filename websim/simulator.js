@@ -61,7 +61,7 @@ var historyLog = []
 function logValue(val) {
 	historyLog.push(val);
 	
-	while (historyLog.length > 2000) {
+	while (historyLog.length > 3000) {
 		historyLog.shift();
 	}
 }

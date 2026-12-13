@@ -5,8 +5,10 @@
  */
  
  
-// Optional breakpoint
+// Optional breakpoints
 var breakpoint_addr = -1; 
+var breakmem_addr = -1;
+var breakmem_val = -1;
 var enableUcTrace = true;
 var doTrace = false;
 
@@ -393,6 +395,15 @@ function latch(cpu, devices) {
 	// Write to core
 	if (getbit(latch_select, BUS_LATCH_CORE, 1)) {
 		cpu.r_core[bus(cpu.s_addr_bus)] = bus(cpu.s_data_bus);
+		
+		if (breakmem_addr == cpu.s_addr_bus) {
+			if (breakmem_val == -1 || breakmem_val == cpu.s_data_bus) {
+				cpu.front_panel_ctrl.halt_step = 100;
+				cpu_state.front_panel_state = 1;
+				console.log("Hit breakmem");
+			}
+			//simDumpLog()
+		}
 	}
 	
 	// Write to writeback
