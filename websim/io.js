@@ -91,7 +91,7 @@ const PPTR_DEVICE_ID = 1;
 const PPTR_MODE_ALPHA = 0;
 const PPTR_MODE_BINARY = 1;
 const PPTR_MODE_NULL = 2;
-const PPTR_DELAY_CONST = 100;
+const PPTR_DELAY_CONST = 1000;
 
 // Paper tape reader / punch state
 var ppt_state = {
@@ -711,7 +711,7 @@ function io_propagate(cpu, devices) {
 					tty.printer_delay = 500;
 					aux_output(data_in & 0177);
 				} else {
-					tty.printer_delay = 50000;
+					tty.printer_delay = 10000;
 					uart_output(data_in & 0177);
 				}
 			}
