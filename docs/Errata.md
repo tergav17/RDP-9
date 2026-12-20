@@ -18,4 +18,7 @@ Pins 11, 12, and 13 of U39 are connected to the wrong net. This will cause the L
 #### Solution:
 Lift pins U39-11, U39-12, and U39-13 so they do not make contact with the board
 
+### RDP-9A-TTC-0
 
+#### Issue:
+EMIR is lacking full address decoding. Right now only SUBDEV1 is being used to decode EMIR pending. PULSE1 should also be included
