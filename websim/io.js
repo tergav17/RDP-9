@@ -1277,7 +1277,9 @@ uartScratchpad = 0;
 function uart_input(ch) {
 	uartHasCharacter = true;
 	uartChar = ch;
-	uart_output(ch);
+	if (ch != 9) {
+		uart_output(ch);
+	}
 }
 
 /*
@@ -1332,6 +1334,8 @@ function uart_output(ch) {
 terminal.onkeydown = function(e) {
 	//console.log(e.keyCode + ", " + e.charCode);
 	let ch = (e.keyCode || e.charCode);
+
+	//console.log(ch);
 	
 	switch (ch) {
 		case 8:
@@ -1352,8 +1356,14 @@ terminal.onkeydown = function(e) {
 			uart_input(4);
 			break;
 		
-		case 46:
-			uart_input(127);
+		case 35:
+			// TAB
+			uart_input(9);
+			return false;
+
+		case 34:
+			// ALTMODE
+			uart_input(125);
 			return false;
 			
 		default:

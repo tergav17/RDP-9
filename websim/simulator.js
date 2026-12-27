@@ -123,7 +123,7 @@ function simTick() {
 }
 
 // event farm!!!! :)
-var clockCyclesPerTick = 50000;
+var clockCyclesPerTick = 100000;
 var last_front_panel_state = 0;
 function updateClock() {
 	

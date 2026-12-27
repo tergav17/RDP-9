@@ -57,7 +57,7 @@ cpu_state = {
 	s_iot_wait: 0,
 	
 	// Switch Registers
-	s_switch_data: 017637,
+	s_switch_data: 077637,
 	
 	// System buses
 	s_data_bus: 0,
