@@ -52,3 +52,42 @@ Error call: 76613
 
 01054 : 601602 -> 601601
 7B0 : 82 03 03 00 -> 81 03 03 00
+
+DK0: System Directory
+DK1: Executables / Objects
+DK2: Source Files
+DK3: General Storage (BAD)
+DK4: General Storage
+DK5: Scratch
+DK6: Backup System Directory
+DK7: General Storage (BAD)
+
+-15     DKA5    ; SCRATCH
+-14     DKA2    ; MACRO9 INPUT
+-13     DKA1    ; F4 / MACRO9 OUTPUT
+-12     TTA0    ; LISTINGS
+-11     DKA2    ; F4 INPUT
+-10     PRB0    ; SECONDARY INPUT
+ -7     DKC0    ; SYS DEV FOR .SYSLD            !STATIC
+ -6     DKA1    ; OUTPUT FOR CHAIN
+ -5     DKA0    ; USER LIBR
+ -4     DKA1    ; SYS INPUT
+ -3     TTA0    ; TTY OUT                       !STATIC
+ -2     TTA0    ; TTY IN                        !STATIC
+ -1     DKA0    ; SYS DEV FOR .LOAD
+  1     PRA0    ; PIP
+  2     PPA0    ; PIP
+  3     DKA2    ; PIP / FOCAL LIBRARY
+  4     TTA0    ; PIP
+  5     DKA2    ; PIP / FOCAL LIBRARY
+  6     DTA0    ; PIP
+  7     DKA2     ; PIP / FOCAL DATA
+ 10     DKA2     ; PIP / FOCAL DATA
+
+C
+C       HELLO WORLD
+C
+        WRITE (4, 100)
+100     FORMAT (12H HELLO WORLD)
+        STOP
+        END

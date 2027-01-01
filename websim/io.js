@@ -406,13 +406,6 @@ function io_propagate(cpu, devices) {
 				rb.r_rb_buffer = data_in;
 			}
 		}
-		
-		
-		
-		// Check increment zero pulse
-		if (increment_zero_pulse) {
-			devices.rtc.r_rtc_flag = 1;
-		}
 	}
 	
 	// READ-IN logic
