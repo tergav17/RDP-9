@@ -20,6 +20,15 @@ Read:
         5b: Address 07x
         6b: Address 0x1
         7b: READ-IN
+    2x: Transaction State
+        0b:
+        1b:
+        2b:
+        3b:
+        4b:
+        5b:
+        6b:
+        7b:
     3x:
     4x:
     5x:
@@ -30,24 +39,30 @@ Write:
     0x: I/O Write
         0x00: IOT Output 0
         0x01: IOT Output 1
-        0x02: IOT Output 2
+        0x02: IOT Output 2 (Bit 7 controls EXTERN)
         0x08: DMA Output 0
         0x09: DMA Output 1
         0x0A: DMA Output 2
         0x0C: DMA Address 0
         0x0D: DMA Address 1
-    1x: State Flags
+    1x: Device Flags
         0b: PTR Flag
         1b: PTP Flag
+        2b: RB Flag
+        3b: ?? Flag
+        4b: PTR Tape
+        5b: PTP Tape
+        6b:
+        7b:
     2x: Transaction Control
         0b: READ-IN Next
         1b: READ-IN Done
         2b: IOT Done
-        3b: IOT Extern On
-        4b: IOT Extern Off
+        3b: DMA Read Set
+        4b: DMA Write Set
         5b:
-        6b: DMA Read Set
-        7b: DMA Write Set
+        6b:
+        7b:
 
 
 ```
